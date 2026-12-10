@@ -31,7 +31,8 @@ const optionalTrimmedString = (max: number) =>
     .max(max)
     .optional()
     .nullable()
-    .transform((v) => (v && v.length > 0 ? v : null));
+    .transform((v) => (v && v.length > 0 ? v : null))
+    .optional();
 
 const optionalExperienceYearsSchema = z
   .union([
@@ -44,7 +45,8 @@ const optionalExperienceYearsSchema = z
       .min(0, "Số năm kinh nghiệm không hợp lệ")
       .max(50, "Số năm kinh nghiệm tối đa 50 năm")
   ])
-  .transform((v) => (v === "" || v === undefined ? null : v));
+  .transform((v) => (v === "" || v === undefined ? null : v))
+  .optional();
 
 const createDriverBodySchema = z.object({
   fullName: z.string().trim().min(2, "Vui lòng nhập họ tên tài xế"),
@@ -57,7 +59,7 @@ const createDriverBodySchema = z.object({
 });
 
 const updateDriverBodySchema = z.object({
-  id: z.string().min(1, "Thiếu ID tài xế"),
+  id: z.string().trim().uuid("ID tài xế không hợp lệ"),
   fullName: z.string().trim().min(2).optional(),
   phone: phoneSchema.optional(),
   licenseClass: licenseClassSchema.optional(),
@@ -67,6 +69,15 @@ const updateDriverBodySchema = z.object({
   isActive: z.boolean().optional(),
   newPassword: z.string().min(6, "Mật khẩu mới tối thiểu 6 ký tự").optional()
 });
+
+/** Ban duration applied to deactivated driver accounts (~100 years). */
+export const DEACTIVATED_BAN_DURATION = "876000h";
+
+export interface AdminAuthUserUpdates {
+  email?: string;
+  password?: string;
+  ban_duration?: string;
+}
 
 export interface AdminSupabaseLike {
   auth: {
@@ -85,7 +96,7 @@ export interface AdminSupabaseLike {
       }>;
       updateUserById: (
         id: string,
-        attrs: { email?: string; password?: string }
+        attrs: AdminAuthUserUpdates
       ) => Promise<{ error: { message: string } | null }>;
       deleteUser: (id: string) => Promise<unknown>;
     };
@@ -176,7 +187,7 @@ export async function handleAdminDriversRequest(
       return {
         status: 409,
         body: {
-          error: createAuthErr?.message || "Không thể tạo tài khoản tài xế."
+          error: "Không thể tạo tài khoản tài xế."
         }
       };
     }
@@ -200,7 +211,7 @@ export async function handleAdminDriversRequest(
       return {
         status: 400,
         body: {
-          error: profileErr?.message || "Không thể lưu hồ sơ tài xế."
+          error: "Không thể lưu hồ sơ tài xế."
         }
       };
     }
@@ -224,9 +235,30 @@ export async function handleAdminDriversRequest(
   }
 
   const d = parsed.data;
-  const authUpdates: { email?: string; password?: string } = {};
+
+  // Target must be an existing DRIVER profile BEFORE any auth.admin mutation:
+  // blocks password/email reset of ADMIN / DISPATCHER accounts via this endpoint.
+  const target = await client.getProfileById(d.id);
+  if (!target || target.role !== "DRIVER") {
+    return { status: 404, body: { error: "Không tìm thấy tài xế." } };
+  }
+
+  // Revoke database access before banning the auth account. Existing access
+  // tokens may still be valid until expiration, even after a successful ban.
+  if (d.isActive === false) {
+    const { data, error } = await client.updateDriverProfile(d.id, { is_active: false });
+    if (error || !data) {
+      return { status: 400, body: { error: "Không thể khóa hồ sơ tài xế." } };
+    }
+  }
+
+  const authUpdates: AdminAuthUserUpdates = {};
   if (d.phone) authUpdates.email = phoneToInternalEmail(d.phone);
   if (d.newPassword) authUpdates.password = d.newPassword;
+  if (d.isActive !== undefined) {
+    // Deactivation also bans the auth user so refresh tokens / new logins stop working.
+    authUpdates.ban_duration = d.isActive ? "none" : DEACTIVATED_BAN_DURATION;
+  }
 
   if (Object.keys(authUpdates).length > 0) {
     const { error: authUpdateErr } = await client.auth.admin.updateUserById(
@@ -236,7 +268,7 @@ export async function handleAdminDriversRequest(
     if (authUpdateErr) {
       return {
         status: 400,
-        body: { error: authUpdateErr.message }
+        body: { error: "Không thể cập nhật tài khoản đăng nhập của tài xế." }
       };
     }
   }
@@ -251,7 +283,7 @@ export async function handleAdminDriversRequest(
   if ("experienceYears" in rawBody)
     profileUpdates.experience_years = d.experienceYears;
   if ("homeArea" in rawBody) profileUpdates.home_area = d.homeArea;
-  if (d.isActive !== undefined) profileUpdates.is_active = d.isActive;
+  if (d.isActive === true) profileUpdates.is_active = true;
 
   const { data: updated, error: updateErr } = await client.updateDriverProfile(
     d.id,
@@ -262,7 +294,7 @@ export async function handleAdminDriversRequest(
     return {
       status: 400,
       body: {
-        error: updateErr?.message || "Không thể cập nhật hồ sơ tài xế."
+        error: "Không thể cập nhật hồ sơ tài xế."
       }
     };
   }

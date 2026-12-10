@@ -119,8 +119,14 @@ export interface AuthSession {
   user: Profile;
 }
 
+export type PoolRide = Pick<Ride,
+  "id" | "code" | "serviceType" | "isScheduled" | "scheduledAt" |
+  "pickupAddress" | "dropoffAddress" | "vehicleType" | "transmission" |
+  "customerVehicleModel" | "fareAmount" | "paymentMethod"
+>;
+
 export interface RideFilters {
-  scope?: "pool" | "mine" | "all";
+  scope?: "mine" | "all";
   status?: RideStatus | "ACTIVE_GROUP" | "ALL";
   scheduled?: "all" | "now" | "scheduled";
   driverId?: string;

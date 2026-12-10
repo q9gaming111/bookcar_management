@@ -8,6 +8,7 @@ import {
   canTransitionRideStatus,
   computeDriverStatusAfterRideChange,
   createDriverSchema,
+  createRepository,
   createRideSchema,
   formatRideTime,
   formatVnd,
@@ -276,5 +277,28 @@ describe("validators", () => {
       licenseClass: "A1"
     });
     expect(invalidLicense.success).toBe(false);
+  });
+});
+
+describe("createRepository", () => {
+  it("returns safe UnconfiguredRepository without mock data when Supabase env is missing", async () => {
+    const repo = createRepository({});
+    expect(repo.isConfigured).toBe(false);
+    expect(await repo.getSession()).toBeNull();
+    expect(await repo.listRides()).toEqual([]);
+    expect(await repo.listDrivers()).toEqual([]);
+    expect(await repo.listRoutePresets()).toEqual([]);
+
+    const statuses: string[] = [];
+    const unsub = repo.subscribe(
+      () => {},
+      (status) => statuses.push(status)
+    );
+    expect(statuses).toEqual(["disconnected"]);
+    unsub();
+
+    await expect(
+      repo.signInWithPhone("0901234567", "password123")
+    ).rejects.toThrow("Chưa cấu hình kết nối Supabase");
   });
 });

@@ -3,6 +3,7 @@ import type {
   CreateDriverInput,
   CreateRideInput,
   DriverStatus,
+  PoolRide,
   Profile,
   RealtimeChangeEvent,
   RealtimeConnectionStatus,
@@ -16,7 +17,7 @@ import type {
 } from "./types";
 
 export interface BookingRepository {
-  readonly isDemoMode: boolean;
+  readonly isConfigured: boolean;
 
   // Auth
   getSession(): Promise<AuthSession | null>;
@@ -29,6 +30,7 @@ export interface BookingRepository {
 
   // Rides
   listRides(filters?: RideFilters): Promise<Ride[]>;
+  listRidePool(): Promise<PoolRide[]>;
   getRideById(id: string): Promise<Ride>;
   createRide(input: CreateRideInput): Promise<Ride>;
   updateRide(id: string, input: UpdateRideInput): Promise<Ride>;

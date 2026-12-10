@@ -83,7 +83,7 @@ export function AdminLayout() {
         <div className="shrink-0 border-t border-slate-200 p-4">
           <div className="mb-3 flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-xs">
             <span className="font-medium text-slate-600">
-              {repo.isDemoMode ? "Demo Bridge" : "Supabase"}
+              {repo.isConfigured ? "Supabase" : "Chưa cấu hình"}
             </span>
             <span
               className={`inline-flex items-center gap-1 font-semibold ${

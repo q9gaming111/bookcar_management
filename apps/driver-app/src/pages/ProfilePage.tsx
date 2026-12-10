@@ -139,12 +139,12 @@ export function ProfilePage() {
         </span>
         <span
           className={`rounded-full px-2.5 py-0.5 font-bold ${
-            repo.isDemoMode
-              ? "bg-amber-100 text-amber-800"
-              : "bg-emerald-100 text-emerald-800"
+            repo.isConfigured
+              ? "bg-emerald-100 text-emerald-800"
+              : "bg-amber-100 text-amber-800"
           }`}
         >
-          {repo.isDemoMode ? "Demo Bridge (:4000)" : "Supabase Cloud"}
+          {repo.isConfigured ? "Supabase Cloud" : "Chưa cấu hình"}
         </span>
       </div>
 

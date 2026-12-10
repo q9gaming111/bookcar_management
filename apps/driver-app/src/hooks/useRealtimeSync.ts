@@ -10,9 +10,10 @@ export function useRealtimeSync(): RealtimeConnectionStatus {
   const queryClient = useQueryClient();
   const toast = useToast();
   const { user, refreshProfile } = useAuth();
+  const userId = user?.id;
 
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
 
     const unsub = repo.subscribe(
       (event) => {
@@ -29,7 +30,7 @@ export function useRealtimeSync(): RealtimeConnectionStatus {
             );
           } else if (
             (event.action === "CREATED" || event.action === "ASSIGNED") &&
-            event.driverId === user.id
+            event.driverId === userId
           ) {
             toast.info(
               "Bạn vừa được gán cuốc mới!",
@@ -48,6 +49,7 @@ export function useRealtimeSync(): RealtimeConnectionStatus {
     const interval = window.setInterval(() => {
       if (document.visibilityState === "visible") {
         void queryClient.invalidateQueries({ queryKey: ["rides"] });
+        void refreshProfile();
       }
     }, 15000);
 
@@ -55,7 +57,7 @@ export function useRealtimeSync(): RealtimeConnectionStatus {
       unsub();
       window.clearInterval(interval);
     };
-  }, [user, queryClient, toast, refreshProfile]);
+  }, [userId, queryClient, toast, refreshProfile]);
 
   return status;
 }

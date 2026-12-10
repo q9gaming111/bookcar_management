@@ -7,6 +7,7 @@ import type {
   CreateRideInput,
   DriverStatus,
   LicenseClass,
+  PoolRide,
   Profile,
   RealtimeChangeEvent,
   RealtimeConnectionStatus,
@@ -246,7 +247,7 @@ function translateSupabaseError(message: string): Error {
   if (message.includes("Invalid login credentials")) {
     return new Error("Số điện thoại hoặc mật khẩu không đúng.");
   }
-  return new Error(message);
+  return new Error("Không thể hoàn tất thao tác với Supabase.");
 }
 
 const RIDE_SELECT = `
@@ -265,7 +266,7 @@ const RIDE_DETAIL_SELECT = `
 `;
 
 export class SupabaseRepository implements BookingRepository {
-  readonly isDemoMode = false;
+  readonly isConfigured = true;
 
   constructor(
     private readonly client: SupabaseClient,
@@ -286,7 +287,6 @@ export class SupabaseRepository implements BookingRepository {
     }
     const profile = mapProfile(data as DbProfile);
     if (!profile.isActive) {
-      await this.client.auth.signOut();
       throw new Error("Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.");
     }
     return profile;
@@ -295,11 +295,12 @@ export class SupabaseRepository implements BookingRepository {
   async getSession(): Promise<AuthSession | null> {
     const { data, error } = await this.client.auth.getSession();
     if (error || !data.session) return null;
-    const profile = await this.fetchProfile(data.session.user.id);
-    return {
-      accessToken: data.session.access_token,
-      user: profile
-    };
+    try {
+      const profile = await this.fetchProfile(data.session.user.id);
+      return { accessToken: data.session.access_token, user: profile };
+    } catch {
+      return null;
+    }
   }
 
   async signInWithPhone(phone: string, password: string): Promise<AuthSession> {
@@ -313,11 +314,13 @@ export class SupabaseRepository implements BookingRepository {
         error?.message || "Đăng nhập không thành công."
       );
     }
-    const profile = await this.fetchProfile(data.user.id);
-    return {
-      accessToken: data.session.access_token,
-      user: profile
-    };
+    try {
+      const profile = await this.fetchProfile(data.user.id);
+      return { accessToken: data.session.access_token, user: profile };
+    } catch (error) {
+      await this.client.auth.signOut({ scope: "local" });
+      throw error;
+    }
   }
 
   async signOut(): Promise<void> {
@@ -334,21 +337,54 @@ export class SupabaseRepository implements BookingRepository {
   onAuthStateChange(
     callback: (session: AuthSession | null) => void
   ): () => void {
+    let revision = 0;
+    let pending: ReturnType<typeof setTimeout> | undefined;
     const { data } = this.client.auth.onAuthStateChange(
-      async (_event, supaSession) => {
+      (_event, supaSession) => {
+        const current = ++revision;
+        clearTimeout(pending);
         if (!supaSession) {
           callback(null);
           return;
         }
-        try {
-          const user = await this.fetchProfile(supaSession.user.id);
-          callback({ accessToken: supaSession.access_token, user });
-        } catch {
-          callback(null);
-        }
+        // Supabase holds its auth lock while notifying subscribers.
+        pending = setTimeout(async () => {
+          const user = await this.fetchProfile(supaSession.user.id).catch(() => null);
+          if (current === revision) {
+            callback(user ? { accessToken: supaSession.access_token, user } : null);
+          }
+        }, 0);
       }
     );
-    return () => data.subscription.unsubscribe();
+    return () => {
+      revision++;
+      clearTimeout(pending);
+      data.subscription.unsubscribe();
+    };
+  }
+
+  async listRidePool(): Promise<PoolRide[]> {
+    const { data, error } = await this.client.rpc("list_ride_pool");
+    if (error) throw translateSupabaseError(error.message);
+    const rows = data as Pick<DbRide,
+      "id" | "code" | "service_type" | "is_scheduled" | "scheduled_at" |
+      "pickup_address" | "dropoff_address" | "vehicle_type" | "transmission" |
+      "customer_vehicle_model" | "fare_amount" | "payment_method"
+    >[];
+    return rows.map((row) => ({
+      id: row.id,
+      code: row.code,
+      serviceType: row.service_type,
+      isScheduled: row.is_scheduled,
+      scheduledAt: row.scheduled_at,
+      pickupAddress: row.pickup_address,
+      dropoffAddress: row.dropoff_address,
+      vehicleType: row.vehicle_type,
+      transmission: row.transmission,
+      customerVehicleModel: row.customer_vehicle_model,
+      fareAmount: row.fare_amount,
+      paymentMethod: row.payment_method
+    }));
   }
 
   async listRides(filters: RideFilters = {}): Promise<Ride[]> {
@@ -357,13 +393,10 @@ export class SupabaseRepository implements BookingRepository {
       .select(RIDE_SELECT)
       .order("created_at", { ascending: false });
 
-    if (filters.scope === "pool") {
-      query = query.eq("status", "OPEN");
-    } else if (filters.scope === "mine") {
+    if (filters.scope === "mine") {
       const { data: sessionData } = await this.client.auth.getSession();
-      if (sessionData.session?.user.id) {
-        query = query.eq("driver_id", sessionData.session.user.id);
-      }
+      if (!sessionData.session?.user.id) return [];
+      query = query.eq("driver_id", sessionData.session.user.id);
     }
 
     if (filters.status && filters.status !== "ALL") {
@@ -509,12 +542,12 @@ export class SupabaseRepository implements BookingRepository {
   }
 
   async releaseRide(id: string, reason: string): Promise<Ride> {
-    const { error } = await this.client.rpc("release_ride", {
+    const { data, error } = await this.client.rpc("release_ride", {
       p_ride_id: id,
       p_reason: reason
     });
     if (error) throw translateSupabaseError(error.message);
-    return this.getRideById(id);
+    return mapRide(data as DbRide);
   }
 
   async advanceRideStatus(

@@ -90,16 +90,21 @@ function Navbar() {
 }
 
 function SocialLinks() {
+  if (!contact.zaloUrl && !contact.facebookUrl) return null;
   return (
     <>
-      <a className="button button-lime" href={contact.zaloUrl} target="_blank" rel="noopener noreferrer">
-        <span className="size-6"><ZaloIcon /></span>
-        Đặt qua Zalo
-      </a>
-      <a className="button button-outline" href={contact.facebookUrl} target="_blank" rel="noopener noreferrer">
-        <span className="size-5"><FacebookIcon /></span>
-        Nhắn Facebook
-      </a>
+      {contact.zaloUrl ? (
+        <a className="button button-lime" href={contact.zaloUrl} target="_blank" rel="noopener noreferrer">
+          <span className="size-6"><ZaloIcon /></span>
+          Đặt qua Zalo
+        </a>
+      ) : null}
+      {contact.facebookUrl ? (
+        <a className="button button-outline" href={contact.facebookUrl} target="_blank" rel="noopener noreferrer">
+          <span className="size-5"><FacebookIcon /></span>
+          Nhắn Facebook
+        </a>
+      ) : null}
     </>
   );
 }
@@ -228,9 +233,11 @@ export function App() {
             </nav>
             <div className="footer-booking" data-reveal="lift">
               <h2>Đặt tài xế 24/7</h2>
-              <a className="footer-hotline" href={`tel:${contact.hotline.replace(/[^+\d]/g, "")}`}>
-                <Phone size={19} aria-hidden="true" /> {contact.hotline}
-              </a>
+              {contact.hotline ? (
+                <a className="footer-hotline" href={`tel:${contact.hotline.replace(/[^+\d]/g, "")}`}>
+                  <Phone size={19} aria-hidden="true" /> {contact.hotline}
+                </a>
+              ) : null}
               <div className="footer-socials"><SocialLinks /></div>
             </div>
           </div>
