@@ -486,7 +486,7 @@ export function DispatchPage() {
             </div>
 
             <div className="min-h-0 space-y-2.5 xl:overflow-y-auto">
-              {sortedFleet.map((driver) => {
+              {sortedDrivers.map((driver) => {
                 const counts = driverRideCounts.get(driver.id) || {
                   active: 0,
                   assigned: 0

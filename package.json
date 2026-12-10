@@ -11,8 +11,10 @@
     "dev:demo": "tsx scripts/demo-server.ts",
     "dev:driver": "npm run dev -w @bookcar/driver-app",
     "dev:admin": "npm run dev -w @bookcar/admin-app",
-    "build": "npm run build -w @bookcar/driver-app && npm run build -w @bookcar/admin-app",
-    "typecheck": "npm run typecheck -w @bookcar/shared && npm run typecheck -w @bookcar/ui && npm run typecheck -w @bookcar/driver-app && npm run typecheck -w @bookcar/admin-app",
+    "dev:landing": "npm run dev -w @bookcar/landing-page",
+    "build": "npm run build -w @bookcar/driver-app && npm run build -w @bookcar/admin-app && npm run build:landing",
+    "build:landing": "npm run build -w @bookcar/landing-page",
+    "typecheck": "npm run typecheck -w @bookcar/shared && npm run typecheck -w @bookcar/ui && npm run typecheck -w @bookcar/driver-app && npm run typecheck -w @bookcar/admin-app && npm run typecheck -w @bookcar/landing-page",
     "test": "vitest run",
     "supabase:seed": "tsx scripts/seed-supabase.ts"
   },
