@@ -429,8 +429,8 @@ export function DispatchPage() {
 
         {/* Right: Live Fleet Status Panel */}
         <aside className="xl:col-span-4 2xl:col-span-3">
-          <div className="sticky top-20 rounded-2xl border border-slate-200 bg-white p-4">
-            <div className="mb-3 flex items-center justify-between">
+          <div className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 xl:sticky xl:top-20 xl:max-h-[calc(100dvh-6.5rem)]">
+            <div className="mb-3 flex shrink-0 items-center justify-between">
               <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
                 <Car className="h-4 w-4 text-indigo-600" />
                 Đội xe trực tuyến
@@ -444,7 +444,7 @@ export function DispatchPage() {
               </span>
             </div>
 
-            <div className="space-y-2.5">
+            <div className="min-h-0 space-y-2.5 xl:overflow-y-auto">
               {sortedFleet.map((driver) => {
                 const counts = driverRideCounts.get(driver.id) || {
                   active: 0,

@@ -31,8 +31,8 @@ export function AdminLayout() {
   return (
     <div className="flex min-h-dvh bg-slate-50">
       {/* Desktop Left Sidebar */}
-      <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200 bg-white lg:flex">
-        <div className="flex items-center gap-3 border-b border-slate-200 px-5 py-4">
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col self-start border-r border-slate-200 bg-white lg:flex">
+        <div className="flex shrink-0 items-center gap-3 border-b border-slate-200 px-5 py-4">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
             <Car className="h-5 w-5" />
           </div>
@@ -46,7 +46,7 @@ export function AdminLayout() {
           </div>
         </div>
 
-        <div className="p-4">
+        <div className="shrink-0 p-4">
           <button
             type="button"
             onClick={() => setCreateOpen(true)}
@@ -57,7 +57,7 @@ export function AdminLayout() {
           </button>
         </div>
 
-        <nav className="flex-1 space-y-1 px-3">
+        <nav className="min-h-0 flex-1 space-y-1 overflow-y-auto px-3">
           {navItems.map((item) => {
             const Icon = item.icon;
             return (
@@ -80,7 +80,7 @@ export function AdminLayout() {
           })}
         </nav>
 
-        <div className="border-t border-slate-200 p-4">
+        <div className="shrink-0 border-t border-slate-200 p-4">
           <div className="mb-3 flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-xs">
             <span className="font-medium text-slate-600">
               {repo.isDemoMode ? "Demo Bridge" : "Supabase"}
