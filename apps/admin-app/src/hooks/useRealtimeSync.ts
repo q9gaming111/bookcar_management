@@ -9,10 +9,11 @@ export function useRealtimeSync(): RealtimeConnectionStatus {
   const [status, setStatus] = useState<RealtimeConnectionStatus>("connecting");
   const queryClient = useQueryClient();
   const toast = useToast();
-  const { user } = useAuth();
+  const { user, refreshProfile } = useAuth();
+  const userId = user?.id;
 
   useEffect(() => {
-    if (!user) return;
+    if (!userId) return;
 
     const unsub = repo.subscribe(
       (event) => {
@@ -55,6 +56,7 @@ export function useRealtimeSync(): RealtimeConnectionStatus {
       if (document.visibilityState === "visible") {
         void queryClient.invalidateQueries({ queryKey: ["rides"] });
         void queryClient.invalidateQueries({ queryKey: ["drivers"] });
+        void refreshProfile();
       }
     }, 15000);
 
@@ -62,7 +64,7 @@ export function useRealtimeSync(): RealtimeConnectionStatus {
       unsub();
       window.clearInterval(interval);
     };
-  }, [user, queryClient, toast]);
+  }, [userId, queryClient, toast, refreshProfile]);
 
   return status;
 }

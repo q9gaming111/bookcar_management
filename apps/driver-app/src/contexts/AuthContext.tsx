@@ -4,9 +4,11 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode
 } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import type { AuthSession, Profile } from "@bookcar/shared";
 import { repo } from "../lib/repo";
 
@@ -25,45 +27,39 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<AuthSession | null>(null);
   const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+  const sessionIdentity = useRef<string | undefined>(undefined);
+
+  const updateSession = useCallback((next: AuthSession | null) => {
+    const identity = next ? `${next.user.id}:${next.user.role}` : undefined;
+    if (sessionIdentity.current !== identity) {
+      queryClient.clear();
+      sessionIdentity.current = identity;
+    }
+    setSession(next);
+    setLoading(false);
+  }, [queryClient]);
+
+  useEffect(() => repo.onAuthStateChange(updateSession), [updateSession]);
 
   const refreshProfile = useCallback(async () => {
+    const identity = sessionIdentity.current;
     const next = await repo.getSession();
-    setSession(next);
-  }, []);
-
-  useEffect(() => {
-    let active = true;
-    repo
-      .getSession()
-      .then((s) => {
-        if (active) setSession(s);
-      })
-      .finally(() => {
-        if (active) setLoading(false);
-      });
-
-    const unsub = repo.onAuthStateChange((next) => {
-      if (active) setSession(next);
-    });
-
-    return () => {
-      active = false;
-      unsub();
-    };
-  }, []);
+    if (identity === sessionIdentity.current) updateSession(next);
+  }, [updateSession]);
 
   const signIn = useCallback(async (phone: string, password: string) => {
     const next = await repo.signInWithPhone(phone, password);
-    setSession(next);
-  }, []);
+    updateSession(next);
+  }, [updateSession]);
 
   const signOut = useCallback(async () => {
     await repo.signOut();
-    setSession(null);
-  }, []);
+    updateSession(null);
+  }, [updateSession]);
 
   const setLocalUser = useCallback((user: Profile) => {
-    setSession((prev) => (prev ? { ...prev, user } : prev));
+    setSession((prev) => (prev?.user.id === user.id ? { ...prev, user } : prev));
   }, []);
 
   const value = useMemo<AuthContextValue>(

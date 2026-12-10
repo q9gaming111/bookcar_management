@@ -2,9 +2,12 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { supabaseBrowserEnv } from "../vite-supabase-env";
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   envDir: "../..",
+  envPrefix: [],
+  define: supabaseBrowserEnv(mode, __dirname),
   plugins: [
     react(),
     tailwindcss(),
@@ -40,4 +43,4 @@ export default defineConfig({
     port: 5173,
     strictPort: true
   }
-});
+}));

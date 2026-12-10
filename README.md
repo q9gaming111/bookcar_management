@@ -32,9 +32,10 @@ bookcar_management/
 ├── supabase/
 │   └── migrations/
 │       ├── 001_init.sql               # Full schema, RLS Policies, Atomic RPCs, Realtime (fresh DB)
-│       └── 002_designated_driver.sql  # Upgrade migration cho DB đã chạy bản cũ
+│       ├── 002_designated_driver.sql  # Nâng cấp schema đội xe cũ
+│       └── 003_security_hardening.sql # RLS, quyền RPC và giới hạn dữ liệu sàn
 └── scripts/
-    └── seed-supabase.ts   # Script khởi tạo dữ liệu Supabase
+    └── bootstrap-admin.ts # Khởi tạo tài khoản quản trị
 ```
 
 ---
@@ -42,21 +43,25 @@ bookcar_management/
 ## 3. Kết nối Supabase & Chạy cục bộ
 
 1. Tạo một project trên [Supabase](https://supabase.com) (khuyên chọn region **Singapore — `ap-southeast-1`**).
-2. Vào **Authentication → Providers → Email**, tắt **Confirm email** (hệ thống ánh xạ SĐT thành `<phone>@bookcar.internal`).
+2. Trong **Authentication**, tắt đăng ký công khai và đăng nhập ẩn danh. Giữ xác nhận email bật. API quản trị và lệnh bootstrap xác nhận tài khoản khi tạo vì hệ thống ánh xạ SĐT thành `<phone>@bookcar.internal`. Mỗi tài khoản cần hồ sơ đang hoạt động và đúng vai trò.
 3. Mở **SQL Editor** trên Supabase:
-   - Nếu tạo mới hoàn toàn: chạy toàn bộ `supabase/migrations/001_init.sql`.
-   - Nếu nâng cấp từ database bản cũ: chạy `supabase/migrations/002_designated_driver.sql`.
+   - Project mới chạy `001_init.sql` rồi `003_security_hardening.sql`.
+   - Project còn dùng schema đội xe cũ chạy `002_designated_driver.sql` rồi `003_security_hardening.sql`.
+   - Project đã dùng schema lái hộ chỉ cần áp dụng `003_security_hardening.sql`. Với project từng chạy seed, khóa hoặc thay thông tin đăng nhập các tài khoản mẫu trong Supabase Auth và vô hiệu hóa hồ sơ mẫu trước khi đưa dữ liệu thật vào.
 4. Sao chép `.env.example` thành `.env.local` và điền thông tin project của bạn:
    ```env
-   VITE_SUPABASE_URL=https://xxxx.supabase.co
-   VITE_SUPABASE_ANON_KEY=eyJ...
-   SUPABASE_SERVICE_ROLE_KEY=eyJ...
+   VITE_SUPABASE_URL=
+   VITE_SUPABASE_ANON_KEY=
+   SUPABASE_SERVICE_ROLE_KEY=
    ```
-5. Cài dependencies và khởi chạy ứng dụng:
+   Điền khóa publishable hoặc khóa JWT `anon` vào `VITE_SUPABASE_ANON_KEY`. Chỉ đặt khóa đặc quyền ở môi trường server của dự án Vercel Admin hoặc trên máy chạy bootstrap.
+5. Dùng Node.js 22 LTS (22.12 trở lên) hoặc 24 LTS. Cài dependencies, điền ba biến `BOOTSTRAP_ADMIN_*` trong `.env.local` và tạo tài khoản quản trị bằng mật khẩu riêng tối thiểu 12 ký tự.
    ```bash
    npm install
+   npm run supabase:bootstrap-admin
    npm run dev
    ```
+   Lệnh bootstrap yêu cầu số điện thoại chưa dùng. Bỏ các biến `BOOTSTRAP_ADMIN_*` khỏi môi trường sau khi tạo tài khoản.
    - **Cổng Tài xế Lái Hộ (Driver PWA):** `http://localhost:5173`
    - **Cổng Điều phối (Admin Dashboard):** `http://localhost:5174`
 

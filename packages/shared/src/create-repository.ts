@@ -6,6 +6,7 @@ import type {
   CreateDriverInput,
   CreateRideInput,
   DriverStatus,
+  PoolRide,
   Profile,
   RealtimeChangeEvent,
   RealtimeConnectionStatus,
@@ -51,12 +52,17 @@ export class UnconfiguredRepository implements BookingRepository {
   }
 
   onAuthStateChange(
-    _callback: (session: AuthSession | null) => void
+    callback: (session: AuthSession | null) => void
   ): () => void {
+    callback(null);
     return () => {};
   }
 
   async listRides(_filters?: RideFilters): Promise<Ride[]> {
+    return [];
+  }
+
+  async listRidePool(): Promise<PoolRide[]> {
     return [];
   }
 

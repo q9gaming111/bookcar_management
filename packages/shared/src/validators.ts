@@ -33,7 +33,8 @@ const optionalTrimmedString = (max: number) =>
     .max(max)
     .optional()
     .nullable()
-    .transform((v) => (v && v.length > 0 ? v : null));
+    .transform((v) => (v && v.length > 0 ? v : null))
+    .optional();
 
 const optionalLicensePlateSchema = z
   .string()
@@ -44,7 +45,8 @@ const optionalLicensePlateSchema = z
   .refine((v) => !v || v.length === 0 || v.length >= 4, {
     message: "Biển số xe khách tối thiểu 4 ký tự (VD: 51K-888.68)"
   })
-  .transform((v) => (v && v.length > 0 ? v.toUpperCase() : null));
+  .transform((v) => (v && v.length > 0 ? v.toUpperCase() : null))
+  .optional();
 
 const optionalExperienceYearsSchema = z
   .union([
@@ -57,7 +59,8 @@ const optionalExperienceYearsSchema = z
       .min(0, "Số năm kinh nghiệm không hợp lệ")
       .max(50, "Số năm kinh nghiệm tối đa 50 năm")
   ])
-  .transform((v) => (v === "" || v === undefined ? null : v));
+  .transform((v) => (v === "" || v === undefined ? null : v))
+  .optional();
 
 export const loginSchema = z.object({
   phone: phoneSchema,

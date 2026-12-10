@@ -22,7 +22,7 @@ export function DriverLayout() {
 
   const { data: poolRides = [] } = useQuery({
     queryKey: ["rides", "pool"],
-    queryFn: () => repo.listRides({ scope: "pool" }),
+    queryFn: () => repo.listRidePool(),
     enabled: Boolean(user)
   });
 
