@@ -23,8 +23,9 @@ Hệ thống điều phối và nhận cuốc **dịch vụ lái xe hộ / lái 
 bookcar_management/
 ├── apps/
 │   ├── driver-app/        # Cổng Tài xế Lái Hộ — Mobile-first PWA (Port 5173)
-│   └── admin-app/         # Cổng Điều phối — Desktop Dashboard + Vercel API (Port 5174)
-│       └── api/admin/drivers.ts
+│   ├── admin-app/         # Cổng Điều phối — Desktop Dashboard + Vercel API (Port 5174)
+│   │   └── api/admin/drivers.ts
+│   └── landing-page/     # Trang dịch vụ lái xe hộ Xeho247 (Port 5175)
 ├── packages/
 │   ├── shared/            # @bookcar/shared: Types, Zod, State Machine, License Rules, Repos
 │   └── ui/                # @bookcar/ui: StatusBadge, Transmission/License/Service Badges, RideDetailDrawer
@@ -86,7 +87,27 @@ Lệnh trên khởi động song song 3 tiến trình:
 ## 5. Lệnh kiểm thử & Build
 
 ```bash
-npm run typecheck   # Kiểm tra TypeScript cả 4 workspace
+npm run typecheck   # Kiểm tra TypeScript cả 5 workspace
 npm test            # Chạy unit & integration tests (license compatibility, race condition, handover)
-npm run build       # Build production cả driver-app (PWA) và admin-app
+npm run build       # Build production driver-app (PWA), admin-app và landing-page
 ```
+
+## 6. Landing page Xeho247
+
+`apps/landing-page` (`@bookcar/landing-page`) là trang giới thiệu dịch vụ lái xe hộ và dẫn khách đến các kênh đặt tài xế. Ứng dụng chạy độc lập với Supabase và Demo Server.
+
+```bash
+npm install
+npm run dev:landing    # http://localhost:5175
+npm run build:landing  # apps/landing-page/dist
+npm run preview -w @bookcar/landing-page  # http://localhost:4175
+```
+
+Sao chép `apps/landing-page/.env.example` thành `apps/landing-page/.env.local` nếu cần thay đổi `VITE_ZALO_URL`, `VITE_FACEBOOK_URL` và `VITE_HOTLINE`.
+
+### Deploy riêng lên Vercel
+
+1. Tạo một Vercel Project riêng từ cùng Git repository và chọn **Root Directory** là `apps/landing-page`.
+2. Bật **Include source files outside of the Root Directory in the Build Step** để Vercel đọc workspace và lockfile ở thư mục gốc. Giữ cơ chế cài đặt tự động của Vercel cho npm workspaces. [Tài liệu Vercel Monorepos](https://vercel.com/docs/monorepos).
+3. Thêm `VITE_ZALO_URL`, `VITE_FACEBOOK_URL` và `VITE_HOTLINE` trong **Environment Variables** cho môi trường cần deploy. Vite đưa các giá trị này vào bản build.
+4. Deploy project. `apps/landing-page/vercel.json` cấu hình Vite, đầu ra `dist`, mã vùng `sin1` và rewrite SPA về `/index.html`. [Tài liệu Vite trên Vercel](https://vercel.com/docs/frameworks/frontend/vite).
