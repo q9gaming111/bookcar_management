@@ -1,30 +1,45 @@
-# BookCar Management — Webapp Quản lý Dịch vụ Gọi xe Nội bộ
+# BookCar Lái Hộ — Webapp Quản lý Dịch vụ Lái xe hộ (Designated Driver)
 
-Hệ thống quản lý điều phối và nhận cuốc xe nội bộ xây dựng theo kiến trúc **Multi-App MicroFE Monorepo (Phương án Mức 2)** sử dụng **Vite + React + TypeScript + Tailwind CSS v4 + Vercel + Supabase**.
+Hệ thống điều phối và nhận cuốc **dịch vụ lái xe hộ / lái xe dùm** (tài xế không có xe riêng, di chuyển tới vị trí khách hàng để lái **xe của khách**) xây dựng theo kiến trúc **Multi-App MicroFE Monorepo (Phương án Mức 2)** sử dụng **Vite + React + TypeScript + Tailwind CSS v4 + Vercel + Supabase**.
 
 ---
 
-## 1. Cấu trúc Monorepo
+## 1. Nghiệp vụ cốt lõi (Lái xe hộ)
+
+- **Tài xế không gắn xe riêng**: Hồ sơ tài xế quản lý **Hạng bằng lái (`B1`, `B2`, `C`, `D`)**, số GPLX, số năm kinh nghiệm, khu vực thường trực và trạng thái sẵn sàng (`AVAILABLE` / `ON_TRIP` / `OFFLINE`).
+- **Thông tin xe của khách gắn trên từng cuốc**: Loại xe khách (`4–5 chỗ`, `7 chỗ / Bán tải`, `16 chỗ`), **Hộp số (`Số tự động AT` / `Số sàn MT`)**, dòng xe & màu sắc, biển số xe khách, và phân loại dịch vụ (`Lái hộ sau tiệc`, `Lái hộ nội thành`, `Lái hộ đi tỉnh`, `Giao nhận xe hộ`).
+- **Kiểm tra tương thích bằng lái (End-to-End)**:
+  - `B1`: chỉ được lái xe **Số tự động (AT)** từ 4–7 chỗ (chặn số sàn & xe 16 chỗ).
+  - `B2` / `C`: lái được **Số sàn (MT) & Số tự động (AT)** từ 4–7 chỗ (chặn xe 16 chỗ).
+  - `D`: lái được tất cả các loại xe từ 4–16 chỗ, cả số sàn & số tự động.
+  - Kiểm tra đồng bộ ở UI (lọc sàn cuốc & gán tài xế), Demo Server và PostgreSQL RPCs.
+- **Biên bản bàn giao tình trạng xe khách**: Khi chuyển trạng thái `Đang đến nhận xe → Đang lái hộ`, tài xế có thể chọn nhanh hoặc nhập ghi chú tình trạng xe lúc nhận (trầy xước, ODO, chìa khóa, chụp 4 góc xe) lưu trực tiếp vào lịch sử cuốc.
+
+---
+
+## 2. Cấu trúc Monorepo
 
 ```text
 bookcar_management/
 ├── apps/
-│   ├── driver-app/        # Cổng Tài xế — Mobile-first PWA (Port 5173)
+│   ├── driver-app/        # Cổng Tài xế Lái Hộ — Mobile-first PWA (Port 5173)
 │   └── admin-app/         # Cổng Điều phối — Desktop Dashboard + Vercel API (Port 5174)
 │       └── api/admin/drivers.ts
 ├── packages/
-│   ├── shared/            # @bookcar/shared: Types, Zod, State Machine, Supabase & Demo Repo
-│   └── ui/                # @bookcar/ui: StatusBadge, Toast, Modal, RideDetailDrawer, LoginForm
+│   ├── shared/            # @bookcar/shared: Types, Zod, State Machine, License Rules, Repos
+│   └── ui/                # @bookcar/ui: StatusBadge, Transmission/License/Service Badges, RideDetailDrawer
 ├── supabase/
-│   └── migrations/001_init.sql  # Tables, RLS Policies, 8 Atomic RPCs, Realtime
+│   └── migrations/
+│       ├── 001_init.sql               # Full schema, RLS Policies, Atomic RPCs, Realtime (fresh DB)
+│       └── 002_designated_driver.sql  # Upgrade migration cho DB đã chạy bản cũ
 └── scripts/
     ├── demo-server.ts     # Local Demo Bridge (:4000) đồng bộ realtime giữa :5173 và :5174
-    └── seed-supabase.ts   # Script seed dữ liệu mẫu lên Supabase thật
+    └── seed-supabase.ts   # Script seed dữ liệu mẫu Lái xe hộ lên Supabase thật
 ```
 
 ---
 
-## 2. Chạy thử ngay chế độ Demo cục bộ (không cần tạo Supabase trước)
+## 3. Chạy thử ngay chế độ Demo cục bộ (không cần tạo Supabase trước)
 
 ```bash
 npm install
@@ -33,33 +48,34 @@ npm run dev
 
 Lệnh trên khởi động song song 3 tiến trình:
 - **Local Demo Bridge (REST + SSE):** `http://localhost:4000`
-- **Cổng Tài xế (Driver PWA):** `http://localhost:5173`
+- **Cổng Tài xế Lái Hộ (Driver PWA):** `http://localhost:5173`
 - **Cổng Điều phối (Admin Dashboard):** `http://localhost:5174`
 
 ### Tài khoản dùng thử sẵn (mật khẩu đều là `123456`)
-| Vai trò | SĐT đăng nhập | Ghi chú |
-|---|---|---|
-| **Admin / Điều phối** | `0900000001` | Đăng nhập ở `:5174` |
-| **Tài xế 4 chỗ (Sẵn sàng)** | `0900000011` | Đăng nhập ở `:5173` (`51K-123.45`) |
-| **Tài xế 7 chỗ (Đang chạy)** | `0900000012` | Đăng nhập ở `:5173` (`51G-678.90`) |
-| **Tài xế 16 chỗ (Nghỉ)** | `0900000013` | Đăng nhập ở `:5173` (`51B-456.78`) |
+| Vai trò | SĐT đăng nhập | Bằng lái & Năng lực | Khu vực / Trạng thái |
+|---|---|---|---|
+| **Admin / Điều phối** | `0900000001` | Quản trị viên | Đăng nhập ở `:5174` |
+| **Tài xế Trần Văn Hùng** | `0900000011` | **Bằng B2** (Số sàn & AT, 4–7 chỗ • 6 năm KN) | Q1, Bình Thạnh • Sẵn sàng (`:5173`) |
+| **Tài xế Lê Quốc Bảo** | `0900000012` | **Bằng B1** (Chỉ số tự động AT • 4 năm KN) | Q7, Nhà Bè • Đang lái hộ (`:5173`) |
+| **Tài xế Phạm Hoàng Nam** | `0900000013` | **Bằng D** (4–16 chỗ MT & AT • 10 năm KN) | Tân Bình, Gò Vấp • Nghỉ (`:5173`) |
 
-> Bạn có thể mở song song 2 cửa sổ trình duyệt (`:5174` và `:5173` khung điện thoại): tạo cuốc ở Admin sẽ đẩy realtime lập tức sang Sàn cuốc của Tài xế!
+> Bạn có thể mở song song 2 cửa sổ trình duyệt (`:5174` và `:5173` khung điện thoại): tạo cuốc lái hộ kèm thông tin xe khách ở Admin sẽ đẩy realtime lập tức sang Sàn cuốc của Tài xế và tự kiểm tra điều kiện bằng lái!
 
 ---
 
-## 3. Kết nối Supabase Cloud (Production)
+## 4. Kết nối Supabase Cloud (Production)
 
 1. Tạo một project miễn phí trên [Supabase](https://supabase.com) (khuyên chọn region **Singapore — `ap-southeast-1`**).
-2. Vào **Authentication → Providers → Email**, tắt **Confirm email** (hệ thống ánh xạ SĐT `0900000011` thành `0900000011@bookcar.internal` để đăng nhập bằng SĐT mà không tốn phí SMS).
-3. Mở **SQL Editor** trên Supabase, dán toàn bộ nội dung file `supabase/migrations/001_init.sql` và bấm **Run**.
+2. Vào **Authentication → Providers → Email**, tắt **Confirm email** (hệ thống ánh xạ SĐT `0900000011` thành `0900000011@bookcar.internal`).
+3. Mở **SQL Editor** trên Supabase:
+   - Nếu tạo mới hoàn toàn: chạy toàn bộ `supabase/migrations/001_init.sql`.
+   - Nếu nâng cấp từ database bản cũ (có xe riêng tài xế): chạy `supabase/migrations/002_designated_driver.sql`.
 4. Sao chép `.env.example` thành `.env` và điền thông tin project của bạn:
    ```env
    VITE_SUPABASE_URL=https://xxxx.supabase.co
    VITE_SUPABASE_ANON_KEY=eyJ...
    SUPABASE_SERVICE_ROLE_KEY=eyJ...
    ```
-   *(Lưu ý: đặt file `.env` hoặc copy các biến `VITE_*` vào `apps/driver-app/.env` và `apps/admin-app/.env` khi chạy local với Supabase thật).*
 5. Chạy seed dữ liệu mẫu lên Supabase:
    ```bash
    npm run supabase:seed
@@ -67,27 +83,10 @@ Lệnh trên khởi động song song 3 tiến trình:
 
 ---
 
-## 4. Deploy độc lập 2 Micro-App trên Vercel
-
-Tạo **2 Vercel Project** cùng kết nối tới 1 Git repository này:
-
-1. **Project 1 — Cổng Tài xế (`driver.tenmien.vn`):**
-   - **Root Directory:** `apps/driver-app`
-   - **Environment Variables:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`
-2. **Project 2 — Cổng Điều phối (`admin.tenmien.vn`):**
-   - **Root Directory:** `apps/admin-app`
-   - **Environment Variables:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`
-   - Vercel tự động triển khai Serverless Function tại `/api/admin/drivers` trong region Singapore (`sin1`).
-
-### Tùy chọn: Gộp chung 1 domain với Vercel Multi-Zones
-Nếu muốn dùng chung 1 tên miền duy nhất (VD `bookcar.vn/driver` và `bookcar.vn/admin`), bạn có thể cấu hình `base: "/driver/"` hoặc `base: "/admin/"` trong `vite.config.ts` tương ứng và thêm `rewrites` trỏ giữa 2 deployment trong `vercel.json` của zone chính.
-
----
-
 ## 5. Lệnh kiểm thử & Build
 
 ```bash
 npm run typecheck   # Kiểm tra TypeScript cả 4 workspace
-npm test            # Chạy unit & integration tests (bao gồm test chống nhận trùng cuốc)
+npm test            # Chạy unit & integration tests (license compatibility, race condition, handover)
 npm run build       # Build production cả driver-app (PWA) và admin-app
 ```

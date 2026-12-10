@@ -1,15 +1,25 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarClock, Radio, Sparkles, UserCheck } from "lucide-react";
+import {
+  AlertCircle,
+  CalendarClock,
+  Car,
+  Radio,
+  Sparkles,
+  UserCheck
+} from "lucide-react";
 import {
   DRIVER_STATUS_META,
-  VEHICLE_TYPE_META,
+  LICENSE_CLASS_META,
+  canDriverOperateVehicle,
   createRideSchema,
   formatVnd,
   toLocalDateTimeInputValue,
   type DispatchMode,
   type PaymentMethod,
   type Ride,
+  type ServiceType,
+  type TransmissionType,
   type VehicleType
 } from "@bookcar/shared";
 import { Modal, useToast } from "@bookcar/ui";
@@ -43,12 +53,17 @@ export function CreateRideModal({
   });
 
   const [routePresetId, setRoutePresetId] = useState<string>("");
+  const [serviceType, setServiceType] = useState<ServiceType>("AFTER_PARTY");
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [pickupAddress, setPickupAddress] = useState("");
   const [dropoffAddress, setDropoffAddress] = useState("");
   const [note, setNote] = useState("");
   const [vehicleType, setVehicleType] = useState<VehicleType>("SEDAN_4");
+  const [transmission, setTransmission] =
+    useState<TransmissionType>("AUTOMATIC");
+  const [customerVehicleModel, setCustomerVehicleModel] = useState("");
+  const [customerLicensePlate, setCustomerLicensePlate] = useState("");
   const [fareAmount, setFareAmount] = useState("250000");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("CASH");
   const [isScheduled, setIsScheduled] = useState(false);
@@ -62,12 +77,16 @@ export function CreateRideModal({
     setError(null);
     if (editingRide) {
       setRoutePresetId(editingRide.routePresetId || "");
+      setServiceType(editingRide.serviceType);
       setCustomerName(editingRide.customerName);
       setCustomerPhone(editingRide.customerPhone);
       setPickupAddress(editingRide.pickupAddress);
       setDropoffAddress(editingRide.dropoffAddress);
       setNote(editingRide.note || "");
       setVehicleType(editingRide.vehicleType);
+      setTransmission(editingRide.transmission);
+      setCustomerVehicleModel(editingRide.customerVehicleModel || "");
+      setCustomerLicensePlate(editingRide.customerLicensePlate || "");
       setFareAmount(String(editingRide.fareAmount));
       setPaymentMethod(editingRide.paymentMethod);
       setIsScheduled(editingRide.isScheduled);
@@ -80,12 +99,16 @@ export function CreateRideModal({
       setDriverId(editingRide.driverId || "");
     } else {
       setRoutePresetId("");
+      setServiceType("AFTER_PARTY");
       setCustomerName("");
       setCustomerPhone("");
       setPickupAddress("");
       setDropoffAddress("");
       setNote("");
       setVehicleType("SEDAN_4");
+      setTransmission("AUTOMATIC");
+      setCustomerVehicleModel("");
+      setCustomerLicensePlate("");
       setFareAmount("250000");
       setPaymentMethod("CASH");
       setIsScheduled(false);
@@ -98,19 +121,59 @@ export function CreateRideModal({
   const activeDrivers = [...drivers]
     .filter((d) => d.isActive)
     .sort((a, b) => {
+      const aOk = canDriverOperateVehicle(
+        a.licenseClass,
+        vehicleType,
+        transmission
+      ).ok
+        ? 0
+        : 1;
+      const bOk = canDriverOperateVehicle(
+        b.licenseClass,
+        vehicleType,
+        transmission
+      ).ok
+        ? 0
+        : 1;
+      if (aOk !== bOk) return aOk - bOk;
       const rank = { AVAILABLE: 0, ON_TRIP: 1, OFFLINE: 2 };
       return rank[a.driverStatus] - rank[b.driverStatus];
     });
+
+  // Clear direct driver selection if vehicle/transmission change makes them ineligible
+  useEffect(() => {
+    if (!driverId || isEditing) return;
+    const selected = drivers.find((d) => d.id === driverId);
+    if (
+      selected &&
+      !canDriverOperateVehicle(
+        selected.licenseClass,
+        vehicleType,
+        transmission
+      ).ok
+    ) {
+      setDriverId("");
+    }
+  }, [driverId, drivers, vehicleType, transmission, isEditing]);
 
   const handleSelectRoute = (presetId: string) => {
     setRoutePresetId(presetId);
     const preset = routes.find((r) => r.id === presetId);
     if (!preset) return;
+    setServiceType(preset.serviceType);
     setPickupAddress(preset.pickupDefault);
     setDropoffAddress(preset.dropoffDefault);
     setVehicleType(preset.vehicleType);
+    setTransmission(preset.transmission);
     setFareAmount(String(preset.defaultFare));
   };
+
+  const licenseHint =
+    vehicleType === "VAN_16"
+      ? "Xe 16 chỗ bắt buộc tài xế có bằng lái hạng D."
+      : transmission === "MANUAL"
+        ? "Xe số sàn (MT) yêu cầu tài xế có bằng lái hạng B2 trở lên."
+        : null;
 
   const saveMutation = useMutation({
     mutationFn: async () => {
@@ -119,12 +182,18 @@ export function CreateRideModal({
 
       if (editingRide) {
         return repo.updateRide(editingRide.id, {
+          serviceType,
           customerName: customerName.trim(),
           customerPhone: customerPhone.trim(),
           pickupAddress: pickupAddress.trim(),
           dropoffAddress: dropoffAddress.trim(),
           note: note.trim() || null,
           vehicleType,
+          transmission,
+          customerVehicleModel: customerVehicleModel.trim() || null,
+          customerLicensePlate: customerLicensePlate.trim()
+            ? customerLicensePlate.trim().toUpperCase()
+            : null,
           fareAmount: Number(fareAmount),
           paymentMethod,
           isScheduled,
@@ -134,12 +203,16 @@ export function CreateRideModal({
       }
 
       const parsed = createRideSchema.safeParse({
+        serviceType,
         customerName,
         customerPhone,
         pickupAddress,
         dropoffAddress,
         note: note.trim() || null,
         vehicleType,
+        transmission,
+        customerVehicleModel: customerVehicleModel.trim() || null,
+        customerLicensePlate: customerLicensePlate.trim() || null,
         fareAmount: Number(fareAmount),
         paymentMethod,
         isScheduled,
@@ -151,7 +224,8 @@ export function CreateRideModal({
 
       if (!parsed.success) {
         throw new Error(
-          parsed.error.issues[0]?.message || "Thông tin cuốc xe chưa hợp lệ."
+          parsed.error.issues[0]?.message ||
+            "Thông tin cuốc lái hộ chưa hợp lệ."
         );
       }
 
@@ -161,7 +235,7 @@ export function CreateRideModal({
       await queryClient.invalidateQueries({ queryKey: ["rides"] });
       await queryClient.invalidateQueries({ queryKey: ["ride-detail"] });
       toast.success(
-        isEditing ? "Đã cập nhật cuốc xe" : "Tạo cuốc xe thành công!",
+        isEditing ? "Đã cập nhật cuốc lái hộ" : "Tạo cuốc lái hộ thành công!",
         isEditing
           ? `Mã cuốc ${ride.code}`
           : ride.status === "OPEN"
@@ -171,7 +245,9 @@ export function CreateRideModal({
       onClose();
     },
     onError: (err) => {
-      setError(err instanceof Error ? err.message : "Không thể lưu cuốc xe.");
+      setError(
+        err instanceof Error ? err.message : "Không thể lưu cuốc lái hộ."
+      );
     }
   });
 
@@ -185,11 +261,13 @@ export function CreateRideModal({
     <Modal
       open={open}
       onClose={onClose}
-      title={isEditing ? `Sửa cuốc ${editingRide?.code}` : "Tạo cuốc xe mới"}
+      title={
+        isEditing ? `Sửa cuốc ${editingRide?.code}` : "Tạo cuốc lái xe hộ mới"
+      }
       subtitle={
         isEditing
-          ? "Cập nhật thông tin khách hàng, hành trình hoặc giá cước"
-          : "Chọn nhanh tuyến cố định hoặc nhập giá thỏa thuận"
+          ? "Cập nhật thông tin khách hàng, xe của khách, hành trình hoặc phí lái hộ"
+          : "Chọn nhanh gói lái hộ hoặc nhập thông tin xe khách & giá thỏa thuận"
       }
       maxWidthClass="max-w-xl"
     >
@@ -199,7 +277,7 @@ export function CreateRideModal({
           <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3">
             <label className="mb-1.5 flex items-center gap-1.5 text-xs font-bold text-indigo-900">
               <Sparkles className="h-3.5 w-3.5 text-indigo-600" />
-              Chọn nhanh từ Bảng giá tuyến cố định (tự điền địa chỉ & cước)
+              Chọn nhanh từ Bảng giá gói & tuyến lái hộ
             </label>
             <select
               value={routePresetId}
@@ -216,40 +294,63 @@ export function CreateRideModal({
           </div>
         ) : null}
 
-        {/* Schedule toggle */}
-        <div className="grid grid-cols-2 gap-2">
-          <button
-            type="button"
-            onClick={() => setIsScheduled(false)}
-            className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border text-xs font-bold transition-colors ${
-              !isScheduled
-                ? "border-indigo-600 bg-indigo-600 text-white"
-                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-            }`}
-          >
-            Đi ngay
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setIsScheduled(true);
-              if (!scheduledAt) setScheduledAt(toLocalDateTimeInputValue());
-            }}
-            className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border text-xs font-bold transition-colors ${
-              isScheduled
-                ? "border-indigo-600 bg-indigo-600 text-white"
-                : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-            }`}
-          >
-            <CalendarClock className="h-4 w-4" />
-            Đặt trước (Hẹn giờ)
-          </button>
+        {/* Schedule toggle + Service Type */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Thời gian thực hiện
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setIsScheduled(false)}
+                className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border text-xs font-bold transition-colors ${
+                  !isScheduled
+                    ? "border-indigo-600 bg-indigo-600 text-white"
+                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                Đi ngay
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsScheduled(true);
+                  if (!scheduledAt) setScheduledAt(toLocalDateTimeInputValue());
+                }}
+                className={`flex h-10 items-center justify-center gap-1.5 rounded-xl border text-xs font-bold transition-colors ${
+                  isScheduled
+                    ? "border-indigo-600 bg-indigo-600 text-white"
+                    : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                }`}
+              >
+                <CalendarClock className="h-4 w-4" />
+                Đặt trước
+              </button>
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Loại dịch vụ lái hộ
+            </label>
+            <select
+              value={serviceType}
+              onChange={(e) => setServiceType(e.target.value as ServiceType)}
+              className="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm focus:border-indigo-500 focus:outline-none"
+            >
+              <option value="AFTER_PARTY">Lái hộ sau tiệc (đã uống rượu bia)</option>
+              <option value="CITY_TRIP">Lái hộ nội thành / Đưa đón</option>
+              <option value="LONG_DISTANCE">Lái hộ đi tỉnh / Đường dài</option>
+              <option value="CAR_DELIVERY">Giao nhận xe hộ (không chở khách)</option>
+            </select>
+          </div>
         </div>
 
         {isScheduled ? (
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Ngày & giờ đón khách <span className="text-rose-500">*</span>
+              Ngày & giờ nhận xe khách <span className="text-rose-500">*</span>
             </label>
             <input
               type="datetime-local"
@@ -288,15 +389,84 @@ export function CreateRideModal({
           </div>
         </div>
 
+        {/* Customer Vehicle Box */}
+        <div className="space-y-3 rounded-xl border border-slate-200 bg-slate-50/80 p-3.5">
+          <p className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
+            <Car className="h-4 w-4 text-indigo-600" />
+            Thông tin xe của khách hàng (tài xế sẽ lái xe này)
+          </p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Loại xe khách
+              </label>
+              <select
+                value={vehicleType}
+                onChange={(e) => setVehicleType(e.target.value as VehicleType)}
+                className="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm focus:border-indigo-500 focus:outline-none"
+              >
+                <option value="SEDAN_4">Xe 4–5 chỗ</option>
+                <option value="SUV_7">Xe 7 chỗ / Bán tải</option>
+                <option value="VAN_16">Xe 16 chỗ (cần bằng D)</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Hộp số xe khách
+              </label>
+              <select
+                value={transmission}
+                onChange={(e) =>
+                  setTransmission(e.target.value as TransmissionType)
+                }
+                className="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm focus:border-indigo-500 focus:outline-none"
+              >
+                <option value="AUTOMATIC">Số tự động (AT)</option>
+                <option value="MANUAL">Số sàn (MT • cần bằng B2+)</option>
+              </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Dòng xe & màu sắc (tùy chọn)
+              </label>
+              <input
+                type="text"
+                placeholder="VD: Mercedes C300 Trắng, CX-5 Đỏ..."
+                value={customerVehicleModel}
+                onChange={(e) => setCustomerVehicleModel(e.target.value)}
+                className="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Biển số xe khách (tùy chọn)
+              </label>
+              <input
+                type="text"
+                placeholder="VD: 51K-888.68"
+                value={customerLicensePlate}
+                onChange={(e) => setCustomerLicensePlate(e.target.value)}
+                className="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 font-mono text-sm uppercase focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+          </div>
+          {licenseHint ? (
+            <p className="flex items-center gap-1.5 text-[11px] font-semibold text-amber-800">
+              <AlertCircle className="h-3.5 w-3.5 shrink-0 text-amber-600" />
+              {licenseHint}
+            </p>
+          ) : null}
+        </div>
+
         {/* Addresses */}
         <div className="space-y-3">
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Điểm đón <span className="text-rose-500">*</span>
+              Điểm nhận xe khách <span className="text-rose-500">*</span>
             </label>
             <input
               type="text"
-              placeholder="Số nhà, đường, quận hoặc sảnh sân bay..."
+              placeholder="Nhà hàng, quán ăn, bãi xe hầm B1, địa chỉ..."
               value={pickupAddress}
               onChange={(e) => setPickupAddress(e.target.value)}
               className="h-10 w-full rounded-xl border border-slate-300 px-3 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
@@ -304,11 +474,11 @@ export function CreateRideModal({
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Điểm trả <span className="text-rose-500">*</span>
+              Điểm trả xe / điểm đến <span className="text-rose-500">*</span>
             </label>
             <input
               type="text"
-              placeholder="Điểm đến..."
+              placeholder="Nhà riêng khách, chung cư, hãng bảo dưỡng..."
               value={dropoffAddress}
               onChange={(e) => setDropoffAddress(e.target.value)}
               className="h-10 w-full rounded-xl border border-slate-300 px-3 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
@@ -316,25 +486,11 @@ export function CreateRideModal({
           </div>
         </div>
 
-        {/* Vehicle, Fare, Payment */}
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {/* Fare & Payment */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Loại xe
-            </label>
-            <select
-              value={vehicleType}
-              onChange={(e) => setVehicleType(e.target.value as VehicleType)}
-              className="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm focus:border-indigo-500 focus:outline-none"
-            >
-              <option value="SEDAN_4">Xe 4 chỗ</option>
-              <option value="SUV_7">Xe 7 chỗ</option>
-              <option value="VAN_16">Xe 16 chỗ</option>
-            </select>
-          </div>
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Giá cước (VND) <span className="text-rose-500">*</span>
+              Phí lái hộ (VND) <span className="text-rose-500">*</span>
             </label>
             <input
               type="number"
@@ -370,7 +526,7 @@ export function CreateRideModal({
           </label>
           <input
             type="text"
-            placeholder="VD: Chuyến bay VN241, mang 2 vali, cầm bảng tên..."
+            placeholder="VD: Khách đang ở quán Hải sản Q1, xe đậu hầm B1, khách hơi say..."
             value={note}
             onChange={(e) => setNote(e.target.value)}
             className="h-10 w-full rounded-xl border border-slate-300 px-3 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
@@ -416,16 +572,24 @@ export function CreateRideModal({
                 onChange={(e) => setDriverId(e.target.value)}
                 className="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-xs font-medium focus:border-indigo-500 focus:outline-none"
               >
-                <option value="">-- Chọn tài xế --</option>
-                {activeDrivers.map((d) => (
-                  <option key={d.id} value={d.id}>
-                    [{DRIVER_STATUS_META[d.driverStatus].label}] {d.fullName} •{" "}
-                    {d.vehicleType
-                      ? VEHICLE_TYPE_META[d.vehicleType].shortLabel
-                      : ""}{" "}
-                    ({d.licensePlate || "Chưa có BS"})
-                  </option>
-                ))}
+                <option value="">-- Chọn tài xế đủ điều kiện bằng lái --</option>
+                {activeDrivers.map((d) => {
+                  const eligible = canDriverOperateVehicle(
+                    d.licenseClass,
+                    vehicleType,
+                    transmission
+                  ).ok;
+                  return (
+                    <option key={d.id} value={d.id} disabled={!eligible}>
+                      [{DRIVER_STATUS_META[d.driverStatus].label}] {d.fullName} •{" "}
+                      {d.licenseClass
+                        ? LICENSE_CLASS_META[d.licenseClass].label
+                        : "Chưa có bằng"}
+                      {d.homeArea ? ` • ${d.homeArea}` : ""}
+                      {!eligible ? " (Không đủ bằng lái)" : ""}
+                    </option>
+                  );
+                })}
               </select>
             ) : null}
           </div>

@@ -1,5 +1,6 @@
 import { createClient } from "@supabase/supabase-js";
 import { phoneToInternalEmail } from "../packages/shared/src/phone-auth";
+import type { LicenseClass, ServiceType, TransmissionType } from "../packages/shared/src/types";
 
 const supabaseUrl =
   process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || "";
@@ -21,9 +22,10 @@ interface SeedAccount {
   password: string;
   fullName: string;
   role: "ADMIN" | "DRIVER";
-  vehicleType?: "SEDAN_4" | "SUV_7" | "VAN_16";
-  vehicleModel?: string;
-  licensePlate?: string;
+  licenseClass?: LicenseClass;
+  licenseNumber?: string;
+  experienceYears?: number;
+  homeArea?: string;
   driverStatus?: "AVAILABLE" | "ON_TRIP" | "OFFLINE";
 }
 
@@ -39,9 +41,10 @@ const SEED_ACCOUNTS: SeedAccount[] = [
     password: "123456",
     fullName: "Trần Văn Hùng",
     role: "DRIVER",
-    vehicleType: "SEDAN_4",
-    vehicleModel: "Toyota Vios 2023",
-    licensePlate: "51K-123.45",
+    licenseClass: "B2",
+    licenseNumber: "790192004512",
+    experienceYears: 6,
+    homeArea: "Quận 1, Bình Thạnh",
     driverStatus: "AVAILABLE"
   },
   {
@@ -49,9 +52,10 @@ const SEED_ACCOUNTS: SeedAccount[] = [
     password: "123456",
     fullName: "Lê Quốc Bảo",
     role: "DRIVER",
-    vehicleType: "SUV_7",
-    vehicleModel: "Mitsubishi Xpander",
-    licensePlate: "51G-678.90",
+    licenseClass: "B1",
+    licenseNumber: "790195008821",
+    experienceYears: 4,
+    homeArea: "Quận 7, Nhà Bè",
     driverStatus: "ON_TRIP"
   },
   {
@@ -59,48 +63,76 @@ const SEED_ACCOUNTS: SeedAccount[] = [
     password: "123456",
     fullName: "Phạm Hoàng Nam",
     role: "DRIVER",
-    vehicleType: "VAN_16",
-    vehicleModel: "Ford Transit",
-    licensePlate: "51B-456.78",
+    licenseClass: "D",
+    licenseNumber: "790188001199",
+    experienceYears: 10,
+    homeArea: "Tân Bình, Gò Vấp",
     driverStatus: "OFFLINE"
   }
 ];
 
-const SEED_ROUTES = [
+const SEED_ROUTES: Array<{
+  name: string;
+  service_type: ServiceType;
+  pickup_default: string;
+  dropoff_default: string;
+  vehicle_type: "SEDAN_4" | "SUV_7" | "VAN_16";
+  transmission: TransmissionType;
+  default_fare: number;
+}> = [
   {
-    name: "Nội thành Q1 → Sân bay Tân Sơn Nhất (4 chỗ)",
-    pickup_default: "Quận 1, TP.HCM",
-    dropoff_default: "Sân bay Tân Sơn Nhất (Ga Quốc nội)",
+    name: "Lái hộ sau tiệc nội thành (dưới 10km • AT)",
+    service_type: "AFTER_PARTY",
+    pickup_default: "Nhà hàng / Quán ăn khu vực Quận 1, Quận 3",
+    dropoff_default: "Nhà riêng khách hàng (nội thành TP.HCM)",
     vehicle_type: "SEDAN_4",
+    transmission: "AUTOMATIC",
     default_fare: 250000
   },
   {
-    name: "Nội thành Q1 → Sân bay Tân Sơn Nhất (7 chỗ)",
-    pickup_default: "Quận 1, TP.HCM",
-    dropoff_default: "Sân bay Tân Sơn Nhất (Ga Quốc tế)",
+    name: "Lái hộ sau tiệc liên quận (10–20km • AT)",
+    service_type: "AFTER_PARTY",
+    pickup_default: "Khu vực Quận 1 / Bình Thạnh / Thảo Điền",
+    dropoff_default: "Quận 7 / Thủ Đức / Nhà Bè",
     vehicle_type: "SUV_7",
+    transmission: "AUTOMATIC",
+    default_fare: 350000
+  },
+  {
+    name: "Lái hộ ra Sân bay TSN + Đưa xe về nhà",
+    service_type: "CITY_TRIP",
+    pickup_default: "Nhà riêng khách hàng (nội thành TP.HCM)",
+    dropoff_default: "Sân bay TSN → Đưa xe về lại nhà khách",
+    vehicle_type: "SEDAN_4",
+    transmission: "AUTOMATIC",
     default_fare: 320000
   },
   {
-    name: "Sân bay Tân Sơn Nhất → Trung tâm Quận 1",
-    pickup_default: "Cột 10, Ga đến Quốc nội - Sân bay TSN",
-    dropoff_default: "Trung tâm Quận 1, TP.HCM",
-    vehicle_type: "SEDAN_4",
-    default_fare: 280000
-  },
-  {
-    name: "TP.HCM → Vũng Tàu 1 chiều (7 chỗ)",
+    name: "Lái hộ đi Vũng Tàu 1 chiều (xe khách số sàn)",
+    service_type: "LONG_DISTANCE",
     pickup_default: "TP. Hồ Chí Minh",
     dropoff_default: "Bãi Sau, TP. Vũng Tàu",
     vehicle_type: "SUV_7",
-    default_fare: 1200000
+    transmission: "MANUAL",
+    default_fare: 850000
   },
   {
-    name: "TP.HCM → Bình Dương / Biên Hòa (4 chỗ)",
+    name: "Lái hộ đi Bình Dương / Biên Hòa (trong ngày)",
+    service_type: "LONG_DISTANCE",
     pickup_default: "TP. Hồ Chí Minh",
     dropoff_default: "TP. Thủ Dầu Một, Bình Dương",
     vehicle_type: "SEDAN_4",
+    transmission: "AUTOMATIC",
     default_fare: 450000
+  },
+  {
+    name: "Giao nhận xe đi bảo dưỡng / đăng kiểm hộ",
+    service_type: "CAR_DELIVERY",
+    pickup_default: "Nhà / Văn phòng khách hàng",
+    dropoff_default: "Hãng xe / Trung tâm bảo dưỡng nội thành",
+    vehicle_type: "SEDAN_4",
+    transmission: "AUTOMATIC",
+    default_fare: 220000
   }
 ];
 
@@ -130,9 +162,10 @@ async function upsertUser(acc: SeedAccount): Promise<string> {
     full_name: acc.fullName,
     role: acc.role,
     is_active: true,
-    vehicle_type: acc.vehicleType ?? null,
-    vehicle_model: acc.vehicleModel ?? null,
-    license_plate: acc.licensePlate ?? null,
+    license_class: acc.licenseClass ?? null,
+    license_number: acc.licenseNumber ?? null,
+    experience_years: acc.experienceYears ?? null,
+    home_area: acc.homeArea ?? null,
     driver_status: acc.driverStatus ?? "OFFLINE"
   });
 
@@ -143,7 +176,7 @@ async function upsertUser(acc: SeedAccount): Promise<string> {
 }
 
 async function main() {
-  console.log("Bắt đầu seed dữ liệu mẫu lên Supabase...");
+  console.log("Bắt đầu seed dữ liệu mẫu Lái xe hộ lên Supabase...");
 
   const userIds: Record<string, string> = {};
   for (const acc of SEED_ACCOUNTS) {
@@ -167,7 +200,7 @@ async function main() {
         .single();
       if (error) throw new Error(error.message);
       routeMap.set(route.name, data.id);
-      console.log(`✓ Tuyến cố định: ${route.name}`);
+      console.log(`✓ Gói & tuyến lái hộ: ${route.name}`);
     }
   }
 
@@ -176,7 +209,7 @@ async function main() {
     .select("*", { count: "exact", head: true });
 
   if ((rideCount ?? 0) > 0) {
-    console.log(`Đã có ${rideCount} cuốc xe trong DB, bỏ qua seed cuốc mẫu.`);
+    console.log(`Đã có ${rideCount} cuốc trong DB, bỏ qua seed cuốc mẫu.`);
     return;
   }
 
@@ -191,15 +224,19 @@ async function main() {
       code: "BC-DEMO-001",
       status: "OPEN",
       dispatch_mode: "POOL",
+      service_type: "AFTER_PARTY",
       is_scheduled: false,
       scheduled_at: null,
-      customer_name: "Chị Lan Anh",
+      customer_name: "Anh Hoàng Minh",
       customer_phone: "0912345678",
-      pickup_address: "25 Nguyễn Huệ, Phường Bến Nghé, Quận 1",
-      dropoff_address: "Sân bay Tân Sơn Nhất - Ga Quốc nội",
-      note: "Khách mang 2 vali lớn, đón ngay sảnh chính",
+      pickup_address: "Nhà hàng Hải Sản Phố, 25 Nguyễn Huệ, Quận 1",
+      dropoff_address: "Chung cư Masteri Thảo Điền, TP. Thủ Đức",
+      note: "Khách đã uống rượu bia, xe đậu hầm B1, cần lái êm về tận hầm nhà",
       vehicle_type: "SEDAN_4",
-      fare_amount: 250000,
+      transmission: "AUTOMATIC",
+      customer_vehicle_model: "Mercedes C300 (Trắng)",
+      customer_license_plate: "51K-888.68",
+      fare_amount: 280000,
       payment_method: "CASH",
       created_by: adminId,
       driver_id: null
@@ -208,15 +245,19 @@ async function main() {
       code: "BC-DEMO-002",
       status: "OPEN",
       dispatch_mode: "POOL",
+      service_type: "LONG_DISTANCE",
       is_scheduled: true,
       scheduled_at: new Date(now + 4 * hour).toISOString(),
       customer_name: "Anh Minh Quân",
       customer_phone: "0938112233",
       pickup_address: "Vinhomes Central Park, Bình Thạnh",
       dropoff_address: "Bãi Sau, TP. Vũng Tàu",
-      note: "Gia đình 5 người, đi 1 chiều",
+      note: "Xe khách số sàn, gia đình 5 người đi nghỉ cuối tuần (yêu cầu bằng B2+)",
       vehicle_type: "SUV_7",
-      fare_amount: 1200000,
+      transmission: "MANUAL",
+      customer_vehicle_model: "Toyota Fortuner (Đen)",
+      customer_license_plate: "51G-456.78",
+      fare_amount: 850000,
       payment_method: "BANK_TRANSFER",
       created_by: adminId,
       driver_id: null
@@ -225,15 +266,19 @@ async function main() {
       code: "BC-DEMO-003",
       status: "ASSIGNED",
       dispatch_mode: "DIRECT",
+      service_type: "CITY_TRIP",
       is_scheduled: true,
       scheduled_at: new Date(now + 2 * hour).toISOString(),
-      customer_name: "Cô Bích Thủy",
+      customer_name: "Chị Bích Thủy",
       customer_phone: "0908776655",
-      pickup_address: "Cột 10 Ga đến Quốc nội - Sân bay TSN",
-      dropoff_address: "Khách sạn Rex, 141 Nguyễn Huệ, Quận 1",
-      note: "Chuyến bay VN241 đáp lúc 13:30, cầm bảng tên",
+      pickup_address: "141 Nguyễn Huệ, Quận 1",
+      dropoff_address: "Sân bay TSN → Đưa xe về nhà tại Phú Mỹ Hưng, Q7",
+      note: "Đưa khách ra ga Quốc nội rồi lái xe khách về đậu tại hầm B2 tòa nhà",
       vehicle_type: "SEDAN_4",
-      fare_amount: 280000,
+      transmission: "AUTOMATIC",
+      customer_vehicle_model: "Mazda CX-5 (Đỏ)",
+      customer_license_plate: "51H-224.68",
+      fare_amount: 350000,
       payment_method: "COMPANY_ACCOUNT",
       created_by: adminId,
       driver_id: driver1Id,
@@ -243,35 +288,45 @@ async function main() {
       code: "BC-DEMO-004",
       status: "IN_PROGRESS",
       dispatch_mode: "DIRECT",
+      service_type: "AFTER_PARTY",
       is_scheduled: false,
       scheduled_at: null,
       customer_name: "Anh Quốc Khánh",
       customer_phone: "0977889900",
       pickup_address: "Bitexco Tower, Quận 1",
-      dropoff_address: "KCN VSIP 1, Thuận An, Bình Dương",
-      note: "Khách doanh nghiệp xuất hóa đơn",
+      dropoff_address: "Khu dân cư Him Lam, Quận 7",
+      note: "Khách tiếp khách đối tác, cần hóa đơn công ty",
       vehicle_type: "SUV_7",
-      fare_amount: 550000,
+      transmission: "AUTOMATIC",
+      customer_vehicle_model: "VinFast VF8 (Xám)",
+      customer_license_plate: "51K-701.29",
+      fare_amount: 320000,
       payment_method: "COMPANY_ACCOUNT",
       created_by: adminId,
       driver_id: driver2Id,
       assigned_at: new Date(now - 1 * hour).toISOString(),
       en_route_at: new Date(now - 0.8 * hour).toISOString(),
-      started_at: new Date(now - 0.4 * hour).toISOString()
+      started_at: new Date(now - 0.4 * hour).toISOString(),
+      vehicle_condition_note:
+        "Xe nguyên vẹn, pin 78%, đã chụp ảnh 4 góc xe trước khi chạy"
     },
     {
       code: "BC-DEMO-005",
       status: "COMPLETED",
       dispatch_mode: "POOL",
+      service_type: "CAR_DELIVERY",
       is_scheduled: false,
       scheduled_at: null,
       customer_name: "Chị Thu Hà",
       customer_phone: "0918998877",
       pickup_address: "180 Pasteur, Quận 3",
-      dropoff_address: "Sân bay Tân Sơn Nhất",
-      note: null,
+      dropoff_address: "Toyota Hiroshima Tân Cảng, Bình Thạnh",
+      note: "Giao xe đi bảo dưỡng định kỳ mốc 20.000km",
       vehicle_type: "SEDAN_4",
-      fare_amount: 250000,
+      transmission: "AUTOMATIC",
+      customer_vehicle_model: "Toyota Camry (Đen)",
+      customer_license_plate: "51G-909.15",
+      fare_amount: 220000,
       payment_method: "CASH",
       created_by: adminId,
       driver_id: driver1Id,
@@ -279,26 +334,31 @@ async function main() {
       en_route_at: new Date(now - 3.8 * hour).toISOString(),
       started_at: new Date(now - 3.5 * hour).toISOString(),
       completed_at: new Date(now - 3 * hour).toISOString(),
-      driver_note: "Đã thu đủ tiền mặt"
+      vehicle_condition_note: "Xe không trầy xước, đã nhận chìa khóa và sổ bảo dưỡng",
+      driver_note: "Đã bàn giao xe cho cố vấn dịch vụ và thu đủ tiền mặt"
     },
     {
       code: "BC-DEMO-006",
       status: "CANCELLED",
       dispatch_mode: "POOL",
+      service_type: "AFTER_PARTY",
       is_scheduled: false,
       scheduled_at: null,
       customer_name: "Anh Tuấn Kiệt",
       customer_phone: "0945667788",
       pickup_address: "Crescent Mall, Quận 7",
-      dropoff_address: "Sân bay Tân Sơn Nhất",
+      dropoff_address: "Chung cư Sunrise City, Quận 7",
       note: null,
       vehicle_type: "SEDAN_4",
-      fare_amount: 320000,
+      transmission: "AUTOMATIC",
+      customer_vehicle_model: "Hyundai Santa Fe (Bạc)",
+      customer_license_plate: "51H-612.90",
+      fare_amount: 250000,
       payment_method: "CASH",
       created_by: adminId,
       driver_id: null,
       cancelled_at: new Date(now - 2 * hour).toISOString(),
-      cancel_reason: "Khách hoãn chuyến bay sang ngày mai"
+      cancel_reason: "Người nhà khách đã tới lái xe về hộ"
     }
   ];
 
@@ -316,12 +376,12 @@ async function main() {
       action: "CREATED",
       from_status: null,
       to_status: data.status,
-      note: "Dữ liệu cuốc mẫu khởi tạo"
+      note: "Dữ liệu cuốc lái hộ mẫu khởi tạo"
     });
-    console.log(`✓ Cuốc mẫu: ${data.code} (${data.status})`);
+    console.log(`✓ Cuốc lái hộ mẫu: ${data.code} (${data.status})`);
   }
 
-  console.log("Hoàn tất seed dữ liệu mẫu!");
+  console.log("Hoàn tất seed dữ liệu mẫu Lái xe hộ!");
 }
 
 main().catch((err) => {

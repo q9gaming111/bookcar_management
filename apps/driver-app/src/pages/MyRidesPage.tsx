@@ -5,6 +5,7 @@ import {
   Car,
   CheckCircle2,
   ChevronRight,
+  ClipboardCheck,
   ExternalLink,
   FileText,
   MapPin,
@@ -16,6 +17,8 @@ import {
 import { Link } from "react-router-dom";
 import {
   ACTIVE_EXECUTION_STATUSES,
+  COMPLETION_NOTE_PRESETS,
+  HANDOVER_CHECKLIST_PRESETS,
   buildGoogleMapsUrl,
   buildTelUrl,
   formatRideTime,
@@ -31,11 +34,20 @@ import {
   PaymentMethodBadge,
   RideDetailDrawer,
   RideStatusBadge,
+  ServiceTypeBadge,
+  TransmissionBadge,
   VehicleTypeBadge,
   useToast
 } from "@bookcar/ui";
 import { useAuth } from "../contexts/AuthContext";
 import { repo } from "../lib/repo";
+
+function appendPresetChip(current: string, preset: string): string {
+  const trimmed = current.trim();
+  if (!trimmed) return preset;
+  if (trimmed.includes(preset)) return trimmed;
+  return `${trimmed}; ${preset}`;
+}
 
 export function MyRidesPage() {
   const queryClient = useQueryClient();
@@ -44,6 +56,8 @@ export function MyRidesPage() {
 
   const [selectedRideId, setSelectedRideId] = useState<string | null>(null);
   const [releaseTarget, setReleaseTarget] = useState<Ride | null>(null);
+  const [handoverTarget, setHandoverTarget] = useState<Ride | null>(null);
+  const [vehicleConditionNote, setVehicleConditionNote] = useState("");
   const [completeTarget, setCompleteTarget] = useState<Ride | null>(null);
   const [driverNote, setDriverNote] = useState("");
 
@@ -70,22 +84,26 @@ export function MyRidesPage() {
     mutationFn: ({
       rideId,
       nextStatus,
-      note
+      note,
+      conditionNote
     }: {
       rideId: string;
       nextStatus: RideStatus;
       note?: string;
-    }) => repo.advanceRideStatus(rideId, nextStatus, note),
+      conditionNote?: string;
+    }) => repo.advanceRideStatus(rideId, nextStatus, note, conditionNote),
     onSuccess: async (updated) => {
       await invalidateAll();
+      setHandoverTarget(null);
+      setVehicleConditionNote("");
       setCompleteTarget(null);
       setDriverNote("");
       const label =
         updated.status === "EN_ROUTE_PICKUP"
-          ? "Đã chuyển sang Đang đi đón khách"
+          ? "Đã chuyển sang Đang đến điểm nhận xe"
           : updated.status === "IN_PROGRESS"
-            ? "Đã đón khách • Chúc bạn lái xe an toàn!"
-            : "Đã hoàn thành chuyến đi!";
+            ? "Đã nhận xe khách • Chúc bạn lái hộ an toàn!"
+            : "Đã bàn giao xe & hoàn thành chuyến!";
       toast.success(label, `Mã cuốc ${updated.code}`);
     },
     onError: (err) => {
@@ -150,6 +168,11 @@ export function MyRidesPage() {
   const handlePrimaryAction = (ride: Ride) => {
     const next = getNextDriverAction(ride.status);
     if (!next) return;
+    if (next.nextStatus === "IN_PROGRESS") {
+      setVehicleConditionNote(ride.vehicleConditionNote || "");
+      setHandoverTarget(ride);
+      return;
+    }
     if (next.nextStatus === "COMPLETED") {
       setDriverNote("");
       setCompleteTarget(ride);
@@ -174,7 +197,7 @@ export function MyRidesPage() {
           <div className="mb-2 flex items-center justify-between">
             <h2 className="text-xs font-bold uppercase tracking-wider text-slate-500">
               {ACTIVE_EXECUTION_STATUSES.includes(pinnedRide.status)
-                ? "Cuốc đang thực hiện"
+                ? "Cuốc lái hộ đang thực hiện"
                 : "Cuốc sắp chạy"}
             </h2>
             <button
@@ -189,19 +212,59 @@ export function MyRidesPage() {
           <div className="overflow-hidden rounded-2xl border-2 border-blue-500/30 bg-white shadow-sm">
             {/* Card top bar */}
             <div className="flex items-center justify-between border-b border-slate-100 bg-blue-50/60 px-4 py-3">
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
                 <span className="font-mono text-xs font-bold text-slate-800">
                   {pinnedRide.code}
                 </span>
                 <RideStatusBadge status={pinnedRide.status} />
               </div>
-              <span className="inline-flex items-center gap-1 rounded-lg bg-white px-2 py-1 text-xs font-semibold text-slate-700 shadow-xs">
+              <span className="inline-flex shrink-0 items-center gap-1 rounded-lg bg-white px-2 py-1 text-xs font-semibold text-slate-700 shadow-xs">
                 <CalendarClock className="h-3.5 w-3.5 text-blue-600" />
                 {formatRideTime(pinnedRide.scheduledAt, pinnedRide.isScheduled)}
               </span>
             </div>
 
             <div className="space-y-4 p-4">
+              {/* Customer Vehicle Card */}
+              <div className="rounded-xl border border-indigo-200/80 bg-indigo-50/60 p-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-950">
+                    <Car className="h-4 w-4 text-indigo-600" />
+                    <span>
+                      {pinnedRide.customerVehicleModel || "Xe của khách hàng"}
+                    </span>
+                  </div>
+                  {pinnedRide.customerLicensePlate ? (
+                    <span className="rounded-md bg-white px-2 py-0.5 font-mono text-xs font-extrabold text-slate-900 shadow-2xs">
+                      {pinnedRide.customerLicensePlate}
+                    </span>
+                  ) : null}
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                  <ServiceTypeBadge
+                    serviceType={pinnedRide.serviceType}
+                    short
+                  />
+                  <VehicleTypeBadge
+                    vehicleType={pinnedRide.vehicleType}
+                    short
+                  />
+                  <TransmissionBadge
+                    transmission={pinnedRide.transmission}
+                    short
+                  />
+                </div>
+                {pinnedRide.vehicleConditionNote ? (
+                  <div className="mt-2.5 flex items-start gap-1.5 rounded-lg bg-emerald-50 p-2 text-[11px] text-emerald-900">
+                    <ClipboardCheck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-600" />
+                    <span>
+                      <strong>Tình trạng lúc nhận:</strong>{" "}
+                      {pinnedRide.vehicleConditionNote}
+                    </span>
+                  </div>
+                ) : null}
+              </div>
+
               {/* Route */}
               <div className="space-y-3">
                 <div className="flex items-start gap-2.5">
@@ -210,7 +273,7 @@ export function MyRidesPage() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-medium text-slate-500">
-                      ĐIỂM ĐÓN
+                      ĐIỂM NHẬN XE KHÁCH
                     </p>
                     <p className="text-sm font-semibold text-slate-900">
                       {pinnedRide.pickupAddress}
@@ -224,7 +287,7 @@ export function MyRidesPage() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="text-[11px] font-medium text-slate-500">
-                      ĐIỂM TRẢ
+                      ĐIỂM TRẢ XE / ĐIỂM ĐẾN
                     </p>
                     <p className="text-sm font-semibold text-slate-900">
                       {pinnedRide.dropoffAddress}
@@ -261,7 +324,9 @@ export function MyRidesPage() {
                     rel="noreferrer"
                     className="inline-flex h-10 items-center gap-1 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-blue-700 hover:bg-blue-50"
                   >
-                    Maps
+                    {pinnedRide.status === "IN_PROGRESS"
+                      ? "Đường trả xe"
+                      : "Đến xe khách"}
                     <ExternalLink className="h-3.5 w-3.5" />
                   </a>
                 </div>
@@ -276,10 +341,7 @@ export function MyRidesPage() {
 
               {/* Fare */}
               <div className="flex items-center justify-between border-t border-slate-100 pt-3">
-                <div className="flex items-center gap-1.5">
-                  <VehicleTypeBadge vehicleType={pinnedRide.vehicleType} short />
-                  <PaymentMethodBadge method={pinnedRide.paymentMethod} />
-                </div>
+                <PaymentMethodBadge method={pinnedRide.paymentMethod} />
                 <p className="text-lg font-extrabold tabular-nums text-slate-900">
                   {formatVnd(pinnedRide.fareAmount)}
                 </p>
@@ -322,8 +384,8 @@ export function MyRidesPage() {
       ) : (
         <EmptyState
           icon={<Car className="h-6 w-6" />}
-          title="Chưa có cuốc nào đang nhận"
-          description="Mở Sàn cuốc để nhận cuốc mới từ điều phối hoặc chờ cuốc được gán trực tiếp."
+          title="Chưa có cuốc lái hộ nào đang nhận"
+          description="Mở Sàn cuốc để nhận cuốc lái hộ mới từ điều phối hoặc chờ cuốc được gán trực tiếp."
           action={
             <Link
               to="/pool"
@@ -363,7 +425,20 @@ export function MyRidesPage() {
                   </span>
                 </div>
 
-                <div className="mt-2.5 space-y-1 text-xs text-slate-700">
+                <div className="mt-2 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-600">
+                  <ServiceTypeBadge serviceType={ride.serviceType} short />
+                  <TransmissionBadge transmission={ride.transmission} short />
+                  {ride.customerVehicleModel || ride.customerLicensePlate ? (
+                    <span className="font-semibold text-slate-800">
+                      {ride.customerVehicleModel || "Xe khách"}
+                      {ride.customerLicensePlate
+                        ? ` (${ride.customerLicensePlate})`
+                        : ""}
+                    </span>
+                  ) : null}
+                </div>
+
+                <div className="mt-2 space-y-1 text-xs text-slate-700">
                   <p className="truncate font-medium">
                     <span className="text-emerald-600">● </span>
                     {ride.pickupAddress}
@@ -403,7 +478,7 @@ export function MyRidesPage() {
                         }
                         className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50"
                       >
-                        Đi đón
+                        Đến nhận xe
                       </button>
                     ) : null}
                   </div>
@@ -426,19 +501,100 @@ export function MyRidesPage() {
           });
         }}
         title={`Nhả cuốc ${releaseTarget?.code || ""}`}
-        description="Cuốc xe sẽ được đưa lại về Sàn cuốc chung để tài xế khác nhận hoặc điều phối phân công lại."
+        description="Cuốc lái hộ sẽ được đưa lại về Sàn cuốc chung để tài xế khác nhận hoặc điều phối phân công lại."
         confirmLabel="Xác nhận nhả cuốc"
         requireReason
         reasonLabel="Lý do nhả cuốc"
-        reasonPlaceholder="VD: Kẹt xe không kịp giờ đón, xe gặp sự cố..."
+        reasonPlaceholder="VD: Kẹt xe không kịp đến điểm nhận xe, có việc đột xuất..."
         loading={releaseMutation.isPending}
       />
 
-      {/* Complete Ride Modal with optional note */}
+      {/* Vehicle Handover Modal (EN_ROUTE_PICKUP -> IN_PROGRESS) */}
+      <Modal
+        open={Boolean(handoverTarget)}
+        onClose={() => setHandoverTarget(null)}
+        title={`Xác nhận nhận xe khách • ${handoverTarget?.code || ""}`}
+        subtitle={
+          handoverTarget
+            ? `${handoverTarget.customerVehicleModel || "Xe khách"}${
+                handoverTarget.customerLicensePlate
+                  ? ` (${handoverTarget.customerLicensePlate})`
+                  : ""
+              }`
+            : undefined
+        }
+        maxWidthClass="max-w-md"
+      >
+        <div className="space-y-4">
+          <div>
+            <p className="mb-1.5 text-xs font-semibold text-slate-700">
+              Chọn nhanh biên bản kiểm tra xe trước khi lái:
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {HANDOVER_CHECKLIST_PRESETS.map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() =>
+                    setVehicleConditionNote((cur) =>
+                      appendPresetChip(cur, preset)
+                    )
+                  }
+                  className="rounded-lg border border-purple-200 bg-purple-50 px-2.5 py-1 text-[11px] font-medium text-purple-800 hover:bg-purple-100"
+                >
+                  + {preset}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+              Ghi chú tình trạng xe lúc nhận (khuyến nghị)
+            </label>
+            <textarea
+              rows={3}
+              value={vehicleConditionNote}
+              onChange={(e) => setVehicleConditionNote(e.target.value)}
+              placeholder="VD: Xe nguyên vẹn, không trầy xước, ODO 32.450km, đã chụp 4 góc xe..."
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-purple-500 focus:outline-none focus:ring-2 focus:ring-purple-500/20"
+            />
+          </div>
+
+          <div className="flex items-center justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setHandoverTarget(null)}
+              className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Đóng
+            </button>
+            <button
+              type="button"
+              disabled={advanceMutation.isPending}
+              onClick={() => {
+                if (!handoverTarget) return;
+                advanceMutation.mutate({
+                  rideId: handoverTarget.id,
+                  nextStatus: "IN_PROGRESS",
+                  conditionNote: vehicleConditionNote.trim() || undefined
+                });
+              }}
+              className="rounded-xl bg-purple-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-purple-700 disabled:opacity-60"
+            >
+              {advanceMutation.isPending
+                ? "Đang xác nhận..."
+                : "Xác nhận nhận xe & Bắt đầu lái"}
+            </button>
+          </div>
+        </div>
+      </Modal>
+
+      {/* Complete Ride Modal with quick handover chips */}
       <Modal
         open={Boolean(completeTarget)}
         onClose={() => setCompleteTarget(null)}
-        title={`Hoàn thành chuyến ${completeTarget?.code || ""}`}
+        title={`Bàn giao xe & Hoàn thành ${completeTarget?.code || ""}`}
         subtitle={
           completeTarget
             ? `Khách ${completeTarget.customerName} • ${formatVnd(
@@ -450,14 +606,34 @@ export function MyRidesPage() {
       >
         <div className="space-y-4">
           <div>
+            <p className="mb-1.5 text-xs font-semibold text-slate-700">
+              Chọn nhanh ghi chú bàn giao xe:
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {COMPLETION_NOTE_PRESETS.map((preset) => (
+                <button
+                  key={preset}
+                  type="button"
+                  onClick={() =>
+                    setDriverNote((cur) => appendPresetChip(cur, preset))
+                  }
+                  className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-800 hover:bg-emerald-100"
+                >
+                  + {preset}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div>
             <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-              Ghi chú kết thúc chuyến (không bắt buộc)
+              Ghi chú bàn giao & thanh toán (không bắt buộc)
             </label>
             <textarea
               rows={3}
               value={driverNote}
               onChange={(e) => setDriverNote(e.target.value)}
-              placeholder="VD: Đã thu đủ tiền mặt, khách thanh toán chuyển khoản..."
+              placeholder="VD: Đã đậu xe gọn vào hầm, bàn giao chìa khóa tận tay khách, đã thu đủ tiền mặt..."
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
             />
           </div>
@@ -484,7 +660,7 @@ export function MyRidesPage() {
             >
               {advanceMutation.isPending
                 ? "Đang hoàn thành..."
-                : "Xác nhận hoàn thành"}
+                : "Xác nhận bàn giao & Hoàn thành"}
             </button>
           </div>
         </div>

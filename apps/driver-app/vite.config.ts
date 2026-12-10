@@ -11,9 +11,10 @@ export default defineConfig({
       registerType: "autoUpdate",
       includeAssets: ["icon-192.svg", "icon-512.svg"],
       manifest: {
-        name: "BookCar Tài Xế",
-        short_name: "BookCar TX",
-        description: "Ứng dụng nhận cuốc và điều phối nội bộ dành cho tài xế",
+        name: "BookCar Tài Xế Lái Hộ",
+        short_name: "BookCar Lái Hộ",
+        description:
+          "Ứng dụng nhận cuốc lái xe hộ và bàn giao xe khách dành cho tài xế",
         theme_color: "#2563eb",
         background_color: "#f8fafc",
         display: "standalone",

@@ -25,7 +25,7 @@ export function AdminLayout() {
   const navItems = [
     { to: "/", label: "Bảng điều phối", icon: LayoutDashboard, end: true },
     { to: "/drivers", label: "Quản lý Tài xế", icon: Users, end: false },
-    { to: "/routes", label: "Tuyến cố định", icon: Map, end: false }
+    { to: "/routes", label: "Gói & Tuyến lái hộ", icon: Map, end: false }
   ];
 
   return (
@@ -38,10 +38,10 @@ export function AdminLayout() {
           </div>
           <div>
             <p className="text-sm font-extrabold tracking-tight text-slate-900">
-              BookCar Dispatch
+              BookCar Lái Hộ
             </p>
             <p className="text-[11px] font-medium text-indigo-600">
-              Cổng Điều Phối Nội Bộ
+              Cổng Điều Phối Tài Xế
             </p>
           </div>
         </div>
@@ -134,7 +134,7 @@ export function AdminLayout() {
               <Car className="h-4 w-4" />
             </div>
             <span className="text-sm font-extrabold text-slate-900">
-              BookCar Dispatch
+              BookCar Lái Hộ
             </span>
           </div>
 
@@ -159,7 +159,7 @@ export function AdminLayout() {
 
           <div className="hidden items-center gap-2 text-xs text-slate-500 lg:flex">
             <span className="font-semibold text-slate-700">
-              Hệ thống điều phối cuốc xe nội bộ
+              Hệ thống điều phối dịch vụ lái xe hộ
             </span>
             <span>•</span>
             <span>Cập nhật trực tiếp theo thời gian thực</span>

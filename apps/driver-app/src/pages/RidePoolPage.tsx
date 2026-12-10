@@ -3,14 +3,17 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertTriangle,
   CalendarClock,
+  Car,
   Check,
   FileText,
   MapPin,
   Navigation,
-  Radio
+  Radio,
+  ShieldAlert
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import {
+  canDriverOperateVehicle,
   formatRideTime,
   formatVnd,
   type Ride
@@ -18,13 +21,15 @@ import {
 import {
   EmptyState,
   PaymentMethodBadge,
+  ServiceTypeBadge,
+  TransmissionBadge,
   VehicleTypeBadge,
   useToast
 } from "@bookcar/ui";
 import { useAuth } from "../contexts/AuthContext";
 import { repo } from "../lib/repo";
 
-type PoolFilter = "all" | "now" | "scheduled" | "my_vehicle";
+type PoolFilter = "all" | "now" | "scheduled" | "eligible";
 
 export function RidePoolPage() {
   const [filter, setFilter] = useState<PoolFilter>("all");
@@ -43,7 +48,7 @@ export function RidePoolPage() {
     mutationFn: () => repo.setMyDriverStatus("AVAILABLE"),
     onSuccess: (updated) => {
       setLocalUser(updated);
-      toast.success("Đã bật Sẵn sàng • Bạn có thể nhận cuốc ngay!");
+      toast.success("Đã bật Sẵn sàng • Bạn có thể nhận cuốc lái hộ ngay!");
     },
     onError: (err) => {
       toast.error(
@@ -78,12 +83,16 @@ export function RidePoolPage() {
     return rides.filter((r) => {
       if (filter === "now") return !r.isScheduled;
       if (filter === "scheduled") return r.isScheduled;
-      if (filter === "my_vehicle" && user?.vehicleType) {
-        return r.vehicleType === user.vehicleType;
+      if (filter === "eligible") {
+        return canDriverOperateVehicle(
+          user?.licenseClass,
+          r.vehicleType,
+          r.transmission
+        ).ok;
       }
       return true;
     });
-  }, [rides, filter, user?.vehicleType]);
+  }, [rides, filter, user?.licenseClass]);
 
   const isOffline = user?.driverStatus === "OFFLINE";
 
@@ -91,9 +100,11 @@ export function RidePoolPage() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-base font-bold text-slate-900">Sàn cuốc chung</h1>
+          <h1 className="text-base font-bold text-slate-900">
+            Sàn cuốc lái hộ
+          </h1>
           <p className="text-xs text-slate-500">
-            Cập nhật trực tiếp • Ai bấm nhận trước sẽ giữ cuốc
+            Cập nhật trực tiếp • Xem thông tin xe khách trước khi nhận
           </p>
         </div>
         <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800">
@@ -133,7 +144,7 @@ export function RidePoolPage() {
             { key: "all", label: "Tất cả" },
             { key: "now", label: "Đi ngay" },
             { key: "scheduled", label: "Đặt trước" },
-            { key: "my_vehicle", label: "Đúng loại xe" }
+            { key: "eligible", label: "Phù hợp bằng lái" }
           ] as const
         ).map((chip) => (
           <button
@@ -160,20 +171,25 @@ export function RidePoolPage() {
       ) : filteredRides.length === 0 ? (
         <EmptyState
           icon={<Radio className="h-6 w-6" />}
-          title="Hiện chưa có cuốc nào đang mở"
+          title="Hiện chưa có cuốc lái hộ nào đang mở"
           description="Khi điều phối đăng cuốc mới lên sàn chung, màn hình sẽ tự động cập nhật ngay lập tức."
         />
       ) : (
         <div className="space-y-3">
           {filteredRides.map((ride: Ride) => {
             const isClaimingThis = claimingId === ride.id;
+            const licenseCheck = canDriverOperateVehicle(
+              user?.licenseClass,
+              ride.vehicleType,
+              ride.transmission
+            );
             return (
               <div
                 key={ride.id}
                 className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <span
                       className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs font-bold ${
                         ride.isScheduled
@@ -184,11 +200,35 @@ export function RidePoolPage() {
                       <CalendarClock className="h-3.5 w-3.5" />
                       {formatRideTime(ride.scheduledAt, ride.isScheduled)}
                     </span>
-                    <VehicleTypeBadge vehicleType={ride.vehicleType} short />
+                    <ServiceTypeBadge serviceType={ride.serviceType} short />
                   </div>
                   <span className="font-mono text-xs text-slate-400">
                     {ride.code}
                   </span>
+                </div>
+
+                {/* Customer Vehicle Info */}
+                <div className="mt-3 rounded-xl border border-indigo-100 bg-indigo-50/60 p-2.5">
+                  <div className="flex flex-wrap items-center justify-between gap-1.5">
+                    <div className="flex items-center gap-1.5 text-xs font-bold text-indigo-950">
+                      <Car className="h-4 w-4 text-indigo-600" />
+                      <span>
+                        {ride.customerVehicleModel || "Xe của khách hàng"}
+                      </span>
+                    </div>
+                    {ride.customerLicensePlate ? (
+                      <span className="rounded bg-white px-2 py-0.5 font-mono text-[11px] font-bold text-slate-800 shadow-2xs">
+                        {ride.customerLicensePlate}
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                    <VehicleTypeBadge vehicleType={ride.vehicleType} short />
+                    <TransmissionBadge
+                      transmission={ride.transmission}
+                      short
+                    />
+                  </div>
                 </div>
 
                 <div className="mt-3 space-y-2">
@@ -213,6 +253,13 @@ export function RidePoolPage() {
                   </div>
                 ) : null}
 
+                {!licenseCheck.ok ? (
+                  <div className="mt-3 flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700">
+                    <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-rose-600" />
+                    <span>{licenseCheck.message}</span>
+                  </div>
+                ) : null}
+
                 <div className="mt-3 flex items-center justify-between border-t border-slate-100 pt-3">
                   <div className="flex items-center gap-2">
                     <PaymentMethodBadge method={ride.paymentMethod} />
@@ -227,12 +274,21 @@ export function RidePoolPage() {
 
                 <button
                   type="button"
-                  disabled={isOffline || isClaimingThis || claimMutation.isPending}
+                  disabled={
+                    isOffline ||
+                    !licenseCheck.ok ||
+                    isClaimingThis ||
+                    claimMutation.isPending
+                  }
                   onClick={() => claimMutation.mutate(ride.id)}
                   className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-blue-600 text-sm font-bold text-white shadow-xs transition-colors hover:bg-blue-700 disabled:bg-slate-300 disabled:text-slate-500"
                 >
                   <Check className="h-5 w-5" />
-                  {isClaimingThis ? "Đang giữ cuốc..." : "NHẬN CUỐC NGAY"}
+                  {!licenseCheck.ok
+                    ? "Không đủ hạng bằng lái"
+                    : isClaimingThis
+                      ? "Đang giữ cuốc..."
+                      : "NHẬN CUỐC LÁI HỘ"}
                 </button>
               </div>
             );

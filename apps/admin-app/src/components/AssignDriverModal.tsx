@@ -1,11 +1,19 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { Radio, UserCheck } from "lucide-react";
+import { Car, Radio, ShieldAlert, UserCheck } from "lucide-react";
 import {
-  VEHICLE_TYPE_META,
+  canDriverOperateVehicle,
   type Profile,
   type Ride
 } from "@bookcar/shared";
-import { DriverStatusBadge, Modal, useToast } from "@bookcar/ui";
+import {
+  DriverStatusBadge,
+  LicenseClassBadge,
+  Modal,
+  ServiceTypeBadge,
+  TransmissionBadge,
+  VehicleTypeBadge,
+  useToast
+} from "@bookcar/ui";
 import { repo } from "../lib/repo";
 
 export interface AssignDriverModalProps {
@@ -55,23 +63,55 @@ export function AssignDriverModal({
   const sortedDrivers = [...drivers]
     .filter((d) => d.isActive)
     .sort((a, b) => {
+      const aEligible = canDriverOperateVehicle(
+        a.licenseClass,
+        ride.vehicleType,
+        ride.transmission
+      ).ok
+        ? 0
+        : 1;
+      const bEligible = canDriverOperateVehicle(
+        b.licenseClass,
+        ride.vehicleType,
+        ride.transmission
+      ).ok
+        ? 0
+        : 1;
+      if (aEligible !== bEligible) return aEligible - bEligible;
       const rank = { AVAILABLE: 0, ON_TRIP: 1, OFFLINE: 2 };
-      const rDiff = rank[a.driverStatus] - rank[b.driverStatus];
-      if (rDiff !== 0) return rDiff;
-      const aMatch = a.vehicleType === ride.vehicleType ? 0 : 1;
-      const bMatch = b.vehicleType === ride.vehicleType ? 0 : 1;
-      return aMatch - bMatch;
+      return rank[a.driverStatus] - rank[b.driverStatus];
     });
 
   return (
     <Modal
       open={open}
       onClose={onClose}
-      title={`Điều phối cuốc ${ride.code}`}
+      title={`Điều phối tài xế cho ${ride.code}`}
       subtitle={`${ride.pickupAddress} → ${ride.dropoffAddress}`}
       maxWidthClass="max-w-lg"
     >
       <div className="space-y-3">
+        {/* Customer Vehicle Summary */}
+        <div className="rounded-xl border border-indigo-200/80 bg-indigo-50/50 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="flex items-center gap-1.5 text-xs font-bold text-indigo-950">
+              <Car className="h-3.5 w-3.5 text-indigo-600" />
+              Xe khách:{" "}
+              <span>
+                {ride.customerVehicleModel || "Chưa ghi nhận dòng xe"}
+                {ride.customerLicensePlate
+                  ? ` • ${ride.customerLicensePlate}`
+                  : ""}
+              </span>
+            </p>
+            <div className="flex flex-wrap items-center gap-1">
+              <ServiceTypeBadge serviceType={ride.serviceType} short />
+              <VehicleTypeBadge vehicleType={ride.vehicleType} short />
+              <TransmissionBadge transmission={ride.transmission} short />
+            </div>
+          </div>
+        </div>
+
         {ride.driverId ? (
           <button
             type="button"
@@ -91,7 +131,11 @@ export function AssignDriverModal({
               assigned: 0
             };
             const isCurrent = ride.driverId === d.id;
-            const vehicleMatch = d.vehicleType === ride.vehicleType;
+            const licenseCheck = canDriverOperateVehicle(
+              d.licenseClass,
+              ride.vehicleType,
+              ride.transmission
+            );
 
             return (
               <div
@@ -99,7 +143,9 @@ export function AssignDriverModal({
                 className={`flex items-center justify-between gap-3 rounded-xl border p-3 ${
                   isCurrent
                     ? "border-blue-400 bg-blue-50/50"
-                    : "border-slate-200 bg-white"
+                    : !licenseCheck.ok
+                      ? "border-slate-200 bg-slate-50/70 opacity-75"
+                      : "border-slate-200 bg-white"
                 }`}
               >
                 <div className="min-w-0">
@@ -108,18 +154,25 @@ export function AssignDriverModal({
                       {d.fullName}
                     </p>
                     <DriverStatusBadge status={d.driverStatus} />
-                    {vehicleMatch ? (
-                      <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
-                        Đúng loại xe
-                      </span>
+                    {d.licenseClass ? (
+                      <LicenseClassBadge licenseClass={d.licenseClass} />
                     ) : null}
+                    {licenseCheck.ok ? (
+                      <span className="rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                        Đủ bằng lái
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-0.5 rounded bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-700">
+                        <ShieldAlert className="h-3 w-3" />
+                        Không đủ bằng lái
+                      </span>
+                    )}
                   </div>
                   <p className="mt-0.5 text-xs text-slate-500">
-                    {d.licensePlate || "Chưa có BS"} •{" "}
-                    {d.vehicleType
-                      ? VEHICLE_TYPE_META[d.vehicleType].shortLabel
-                      : "—"}
-                    {d.vehicleModel ? ` (${d.vehicleModel})` : ""}
+                    {d.homeArea || "Chưa cập nhật khu vực"}
+                    {d.experienceYears != null
+                      ? ` • ${d.experienceYears} năm KN`
+                      : ""}
                     {counts.assigned > 0
                       ? ` • ${counts.assigned} lịch hẹn`
                       : ""}
@@ -128,7 +181,9 @@ export function AssignDriverModal({
 
                 <button
                   type="button"
-                  disabled={isCurrent || assignMutation.isPending}
+                  disabled={
+                    isCurrent || !licenseCheck.ok || assignMutation.isPending
+                  }
                   onClick={() => assignMutation.mutate(d.id)}
                   className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-bold text-white hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-500"
                 >
