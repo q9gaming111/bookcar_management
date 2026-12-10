@@ -1,5 +1,13 @@
 import { ACTIVE_EXECUTION_STATUSES, RIDE_TRANSITIONS } from "./constants";
-import type { DriverStatus, Profile, Ride, RideStatus } from "./types";
+import type {
+  DriverStatus,
+  LicenseClass,
+  Profile,
+  Ride,
+  RideStatus,
+  TransmissionType,
+  VehicleType
+} from "./types";
 
 export interface ValidationResult {
   ok: boolean;
@@ -18,6 +26,36 @@ export function canTransitionRideStatus(
   return RIDE_TRANSITIONS[from]?.includes(to) ?? false;
 }
 
+export function canDriverOperateVehicle(
+  licenseClass: LicenseClass | null | undefined,
+  vehicleType: VehicleType,
+  transmission: TransmissionType
+): ValidationResult {
+  if (!licenseClass) {
+    return {
+      ok: false,
+      code: "LICENSE_INCOMPATIBLE",
+      message: "Hồ sơ tài xế chưa cập nhật hạng bằng lái."
+    };
+  }
+  if (vehicleType === "VAN_16" && licenseClass !== "D") {
+    return {
+      ok: false,
+      code: "LICENSE_INCOMPATIBLE",
+      message: "Xe khách 16 chỗ yêu cầu tài xế có bằng lái hạng D."
+    };
+  }
+  if (transmission === "MANUAL" && licenseClass === "B1") {
+    return {
+      ok: false,
+      code: "LICENSE_INCOMPATIBLE",
+      message:
+        "Bằng B1 chỉ được phép lái xe số tự động (AT), không thể nhận xe số sàn."
+    };
+  }
+  return { ok: true };
+}
+
 export function getNextDriverAction(
   status: RideStatus
 ): { nextStatus: RideStatus; label: string; buttonClass: string } | null {
@@ -25,19 +63,19 @@ export function getNextDriverAction(
     case "ASSIGNED":
       return {
         nextStatus: "EN_ROUTE_PICKUP",
-        label: "Bắt đầu đi đón khách",
+        label: "Bắt đầu đến điểm nhận xe",
         buttonClass: "bg-blue-600 hover:bg-blue-700 text-white"
       };
     case "EN_ROUTE_PICKUP":
       return {
         nextStatus: "IN_PROGRESS",
-        label: "Đã đón khách • Bắt đầu chạy",
+        label: "Đã nhận xe khách • Bắt đầu lái hộ",
         buttonClass: "bg-purple-600 hover:bg-purple-700 text-white"
       };
     case "IN_PROGRESS":
       return {
         nextStatus: "COMPLETED",
-        label: "Hoàn thành chuyến đi",
+        label: "Bàn giao xe • Hoàn thành chuyến",
         buttonClass: "bg-emerald-600 hover:bg-emerald-700 text-white"
       };
     default:
@@ -46,8 +84,11 @@ export function getNextDriverAction(
 }
 
 export function canDriverClaimRide(
-  driver: Pick<Profile, "id" | "role" | "isActive" | "driverStatus">,
-  ride: Pick<Ride, "status" | "driverId">
+  driver: Pick<
+    Profile,
+    "id" | "role" | "isActive" | "driverStatus" | "licenseClass"
+  >,
+  ride: Pick<Ride, "status" | "driverId" | "vehicleType" | "transmission">
 ): ValidationResult {
   if (!driver.isActive || driver.role !== "DRIVER") {
     return {
@@ -70,6 +111,14 @@ export function canDriverClaimRide(
       message: "Cuốc này vừa có tài xế khác nhận rồi!"
     };
   }
+  const licenseCheck = canDriverOperateVehicle(
+    driver.licenseClass,
+    ride.vehicleType,
+    ride.transmission
+  );
+  if (!licenseCheck.ok) {
+    return licenseCheck;
+  }
   return { ok: true };
 }
 
@@ -81,7 +130,7 @@ export function canDriverStartPickup(
       ok: false,
       code: "DRIVER_BUSY",
       message:
-        "Bạn đang thực hiện một chuyến khác. Hãy hoàn thành chuyến hiện tại trước khi bắt đầu đi đón cuốc mới."
+        "Bạn đang thực hiện một cuốc lái hộ khác. Hãy bàn giao xe và hoàn thành chuyến hiện tại trước."
     };
   }
   return { ok: true };
@@ -103,7 +152,7 @@ export function canDriverReleaseRide(
       ok: false,
       code: "INVALID_STATE",
       message:
-        "Chỉ có thể nhả cuốc khi chưa xuất phát đi đón. Vui lòng liên hệ điều phối viên."
+        "Chỉ có thể nhả cuốc khi chưa di chuyển đến điểm nhận xe. Vui lòng liên hệ điều phối viên."
     };
   }
   return { ok: true };
@@ -116,7 +165,8 @@ export function canDriverGoOffline(
     return {
       ok: false,
       code: "DRIVER_HAS_ACTIVE_RIDE",
-      message: "Không thể tắt trạng thái khi đang có cuốc đi đón hoặc chở khách."
+      message:
+        "Không thể chuyển sang Nghỉ khi đang đến nhận xe hoặc đang lái hộ xe khách."
     };
   }
   return { ok: true };

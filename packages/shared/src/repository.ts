@@ -38,7 +38,8 @@ export interface BookingRepository {
   advanceRideStatus(
     id: string,
     nextStatus: RideStatus,
-    driverNote?: string | null
+    driverNote?: string | null,
+    vehicleConditionNote?: string | null
   ): Promise<Ride>;
   cancelRide(id: string, reason: string): Promise<Ride>;
 
@@ -46,7 +47,9 @@ export interface BookingRepository {
   listDrivers(): Promise<Profile[]>;
   createDriver(input: CreateDriverInput): Promise<Profile>;
   updateDriver(id: string, input: UpdateDriverInput): Promise<Profile>;
-  setMyDriverStatus(status: Extract<DriverStatus, "AVAILABLE" | "OFFLINE">): Promise<Profile>;
+  setMyDriverStatus(
+    status: Extract<DriverStatus, "AVAILABLE" | "OFFLINE">
+  ): Promise<Profile>;
 
   // Route Presets
   listRoutePresets(includeInactive?: boolean): Promise<RoutePreset[]>;

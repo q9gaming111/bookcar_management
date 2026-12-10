@@ -1,17 +1,18 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Lock, Pencil, Plus, Unlock, Users } from "lucide-react";
+import { Lock, MapPin, Pencil, Plus, Unlock, Users } from "lucide-react";
 import {
+  LICENSE_CLASS_META,
   createDriverSchema,
   updateDriverSchema,
-  type Profile,
-  type VehicleType
+  type LicenseClass,
+  type Profile
 } from "@bookcar/shared";
 import {
   DriverStatusBadge,
   EmptyState,
+  LicenseClassBadge,
   Modal,
-  VehicleTypeBadge,
   useToast
 } from "@bookcar/ui";
 import { repo } from "../lib/repo";
@@ -26,9 +27,10 @@ export function DriversPage() {
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
-  const [vehicleType, setVehicleType] = useState<VehicleType>("SEDAN_4");
-  const [vehicleModel, setVehicleModel] = useState("");
-  const [licensePlate, setLicensePlate] = useState("");
+  const [licenseClass, setLicenseClass] = useState<LicenseClass>("B2");
+  const [licenseNumber, setLicenseNumber] = useState("");
+  const [experienceYears, setExperienceYears] = useState("3");
+  const [homeArea, setHomeArea] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
 
   const { data: drivers = [], isLoading } = useQuery({
@@ -56,9 +58,10 @@ export function DriversPage() {
     setFullName("");
     setPhone("");
     setPassword("");
-    setVehicleType("SEDAN_4");
-    setVehicleModel("");
-    setLicensePlate("");
+    setLicenseClass("B2");
+    setLicenseNumber("");
+    setExperienceYears("3");
+    setHomeArea("");
     setFormError(null);
     setModalOpen(true);
   };
@@ -68,9 +71,12 @@ export function DriversPage() {
     setFullName(driver.fullName);
     setPhone(driver.phone);
     setPassword("");
-    setVehicleType(driver.vehicleType || "SEDAN_4");
-    setVehicleModel(driver.vehicleModel || "");
-    setLicensePlate(driver.licensePlate || "");
+    setLicenseClass(driver.licenseClass || "B2");
+    setLicenseNumber(driver.licenseNumber || "");
+    setExperienceYears(
+      driver.experienceYears != null ? String(driver.experienceYears) : ""
+    );
+    setHomeArea(driver.homeArea || "");
     setFormError(null);
     setModalOpen(true);
   };
@@ -81,9 +87,10 @@ export function DriversPage() {
         const parsed = updateDriverSchema.safeParse({
           fullName,
           phone,
-          vehicleType,
-          vehicleModel,
-          licensePlate,
+          licenseClass,
+          licenseNumber,
+          experienceYears: experienceYears.trim() === "" ? null : experienceYears,
+          homeArea,
           newPassword: password.trim() || undefined
         });
         if (!parsed.success) {
@@ -98,9 +105,10 @@ export function DriversPage() {
         fullName,
         phone,
         password,
-        vehicleType,
-        vehicleModel,
-        licensePlate
+        licenseClass,
+        licenseNumber,
+        experienceYears: experienceYears.trim() === "" ? null : experienceYears,
+        homeArea
       });
       if (!parsed.success) {
         throw new Error(
@@ -153,11 +161,11 @@ export function DriversPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-lg font-extrabold text-slate-900">
-            Quản lý Tài xế & Đội xe
+            Quản lý Tài xế lái hộ
           </h1>
           <p className="text-xs text-slate-500">
-            Tạo tài khoản, cập nhật thông tin xe, đặt lại mật khẩu và theo dõi
-            trạng thái tài xế
+            Tạo tài khoản, quản lý hạng bằng lái (B1/B2/C/D), kinh nghiệm, khu
+            vực thường trực và trạng thái sẵn sàng
           </p>
         </div>
         <button
@@ -176,7 +184,7 @@ export function DriversPage() {
         <EmptyState
           icon={<Users className="h-6 w-6" />}
           title="Chưa có tài xế nào"
-          description="Thêm tài khoản tài xế đầu tiên để bắt đầu điều phối."
+          description="Thêm tài khoản tài xế lái hộ đầu tiên để bắt đầu điều phối."
         />
       ) : (
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
@@ -185,7 +193,8 @@ export function DriversPage() {
               <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase text-slate-500">
                 <tr>
                   <th className="px-4 py-3">Tài xế</th>
-                  <th className="px-4 py-3">Phương tiện</th>
+                  <th className="px-4 py-3">Bằng lái & Kinh nghiệm</th>
+                  <th className="px-4 py-3">Khu vực thường trực</th>
                   <th className="px-4 py-3">Trạng thái</th>
                   <th className="px-4 py-3 text-right">Hoàn thành</th>
                   <th className="px-4 py-3 text-right">Thao tác</th>
@@ -209,19 +218,38 @@ export function DriversPage() {
                       <p className="font-mono text-slate-500">{d.phone}</p>
                     </td>
                     <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        {d.vehicleType ? (
-                          <VehicleTypeBadge vehicleType={d.vehicleType} short />
-                        ) : null}
+                      <div className="flex items-start gap-2">
+                        {d.licenseClass ? (
+                          <LicenseClassBadge licenseClass={d.licenseClass} />
+                        ) : (
+                          <span className="text-slate-400">Chưa có bằng</span>
+                        )}
                         <div>
-                          <p className="font-mono font-bold text-slate-800">
-                            {d.licensePlate || "—"}
+                          <p className="font-medium text-slate-700">
+                            {d.licenseClass
+                              ? LICENSE_CLASS_META[d.licenseClass].capability
+                              : "—"}
                           </p>
-                          <p className="text-slate-500">
-                            {d.vehicleModel || "—"}
+                          <p className="text-[11px] text-slate-500">
+                            {d.experienceYears != null
+                              ? `${d.experienceYears} năm kinh nghiệm`
+                              : "Chưa rõ KN"}
+                            {d.licenseNumber
+                              ? ` • GPLX: ${d.licenseNumber}`
+                              : ""}
                           </p>
                         </div>
                       </div>
+                    </td>
+                    <td className="px-4 py-3 text-slate-700">
+                      {d.homeArea ? (
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                          {d.homeArea}
+                        </span>
+                      ) : (
+                        <span className="text-slate-400">—</span>
+                      )}
                     </td>
                     <td className="px-4 py-3">
                       <DriverStatusBadge status={d.driverStatus} />
@@ -272,11 +300,13 @@ export function DriversPage() {
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={editing ? `Cập nhật tài xế ${editing.fullName}` : "Thêm tài xế mới"}
+        title={
+          editing ? `Cập nhật tài xế ${editing.fullName}` : "Thêm tài xế lái hộ"
+        }
         subtitle={
           editing
             ? "Để trống ô mật khẩu nếu không muốn đặt lại mật khẩu"
-            : "Tài xế sẽ đăng nhập bằng Số điện thoại & Mật khẩu trên Cổng Tài Xế"
+            : "Tài xế không cần xe riêng — đăng nhập bằng SĐT & Mật khẩu trên Cổng Tài Xế"
         }
       >
         <form onSubmit={handleSubmit} className="space-y-3.5">
@@ -324,43 +354,63 @@ export function DriversPage() {
             />
           </div>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Loại xe
+                Hạng bằng lái <span className="text-rose-500">*</span>
               </label>
               <select
-                value={vehicleType}
-                onChange={(e) => setVehicleType(e.target.value as VehicleType)}
+                value={licenseClass}
+                onChange={(e) =>
+                  setLicenseClass(e.target.value as LicenseClass)
+                }
                 className="h-10 w-full rounded-xl border border-slate-300 bg-white px-3 text-sm focus:border-indigo-500 focus:outline-none"
               >
-                <option value="SEDAN_4">Xe 4 chỗ</option>
-                <option value="SUV_7">Xe 7 chỗ</option>
-                <option value="VAN_16">Xe 16 chỗ</option>
+                <option value="B1">B1 — Chỉ số tự động (4–7 chỗ)</option>
+                <option value="B2">B2 — Số sàn & tự động (4–7 chỗ)</option>
+                <option value="C">C — Số sàn & tự động (4–7 chỗ/bán tải)</option>
+                <option value="D">D — Số sàn & tự động (đến 16 chỗ)</option>
               </select>
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Dòng xe <span className="text-rose-500">*</span>
+                Kinh nghiệm lái (năm)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={50}
+                value={experienceYears}
+                onChange={(e) => setExperienceYears(e.target.value)}
+                placeholder="VD: 5"
+                className="h-10 w-full rounded-xl border border-slate-300 px-3 text-sm tabular-nums focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">
+                Số GPLX (tùy chọn)
               </label>
               <input
                 type="text"
-                value={vehicleModel}
-                onChange={(e) => setVehicleModel(e.target.value)}
-                placeholder="Toyota Vios"
-                className="h-10 w-full rounded-xl border border-slate-300 px-3 text-sm focus:border-indigo-500 focus:outline-none"
+                value={licenseNumber}
+                onChange={(e) => setLicenseNumber(e.target.value)}
+                placeholder="VD: 790192004512"
+                className="h-10 w-full rounded-xl border border-slate-300 px-3 font-mono text-sm focus:border-indigo-500 focus:outline-none"
               />
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Biển số <span className="text-rose-500">*</span>
+                Khu vực thường trực
               </label>
               <input
                 type="text"
-                value={licensePlate}
-                onChange={(e) => setLicensePlate(e.target.value)}
-                placeholder="51K-123.45"
-                className="h-10 w-full rounded-xl border border-slate-300 px-3 font-mono text-sm uppercase focus:border-indigo-500 focus:outline-none"
+                value={homeArea}
+                onChange={(e) => setHomeArea(e.target.value)}
+                placeholder="VD: Quận 1, Bình Thạnh"
+                className="h-10 w-full rounded-xl border border-slate-300 px-3 text-sm focus:border-indigo-500 focus:outline-none"
               />
             </div>
           </div>

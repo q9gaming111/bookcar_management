@@ -10,12 +10,12 @@ import {
   Radio,
   Search,
   UserPlus,
+  Users,
   XCircle
 } from "lucide-react";
 import { useOutletContext } from "react-router-dom";
 import {
   ACTIVE_EXECUTION_STATUSES,
-  VEHICLE_TYPE_META,
   formatRideTime,
   formatVnd,
   type Ride
@@ -24,9 +24,12 @@ import {
   ConfirmDialog,
   DriverStatusBadge,
   EmptyState,
+  LicenseClassBadge,
   PaymentMethodBadge,
   RideDetailDrawer,
   RideStatusBadge,
+  ServiceTypeBadge,
+  TransmissionBadge,
   VehicleTypeBadge,
   useToast
 } from "@bookcar/ui";
@@ -81,7 +84,7 @@ export function DispatchPage() {
         queryClient.invalidateQueries({ queryKey: ["drivers"] })
       ]);
       setCancelTarget(null);
-      toast.info("Đã hủy cuốc xe", `Mã cuốc ${updated.code}`);
+      toast.info("Đã hủy cuốc lái hộ", `Mã cuốc ${updated.code}`);
     },
     onError: (err) => {
       toast.error(
@@ -163,13 +166,15 @@ export function DispatchPage() {
         r.customerPhone.toLowerCase().includes(q) ||
         r.pickupAddress.toLowerCase().includes(q) ||
         r.dropoffAddress.toLowerCase().includes(q) ||
+        (r.customerLicensePlate?.toLowerCase().includes(q) ?? false) ||
+        (r.customerVehicleModel?.toLowerCase().includes(q) ?? false) ||
         (r.driver?.fullName.toLowerCase().includes(q) ?? false) ||
-        (r.driver?.licensePlate?.toLowerCase().includes(q) ?? false)
+        (r.driver?.homeArea?.toLowerCase().includes(q) ?? false)
       );
     });
   }, [rides, tab, search]);
 
-  const sortedFleet = useMemo(() => {
+  const sortedDrivers = useMemo(() => {
     const rank = { AVAILABLE: 0, ON_TRIP: 1, OFFLINE: 2 };
     return [...drivers]
       .filter((d) => d.isActive)
@@ -181,14 +186,14 @@ export function DispatchPage() {
       {/* KPI Strip */}
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <div className="rounded-2xl border border-amber-200/80 bg-white p-4">
-          <p className="text-xs font-medium text-slate-500">Chờ nhận (Sàn)</p>
+          <p className="text-xs font-medium text-slate-500">Chờ tài xế (Sàn)</p>
           <p className="mt-1 text-2xl font-extrabold tabular-nums text-amber-600">
             {kpis.openCount}
           </p>
         </div>
         <div className="rounded-2xl border border-blue-200/80 bg-white p-4">
           <p className="text-xs font-medium text-slate-500">
-            Đang thực hiện / Đã gán
+            Đang lái hộ / Đã gán
           </p>
           <p className="mt-1 text-2xl font-extrabold tabular-nums text-blue-600">
             {kpis.inFlightCount}
@@ -204,7 +209,7 @@ export function DispatchPage() {
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4">
           <p className="text-xs font-medium text-slate-500">
-            Tổng cước hôm nay
+            Tổng phí lái hộ hôm nay
           </p>
           <p className="mt-1 text-2xl font-extrabold tabular-nums text-slate-900">
             {formatVnd(kpis.revenueToday)}
@@ -212,7 +217,7 @@ export function DispatchPage() {
         </div>
       </div>
 
-      {/* Main Split: Operations Board + Live Fleet Sidebar */}
+      {/* Main Split: Operations Board + Live Drivers Sidebar */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
         {/* Left: Rides Operations */}
         <div className="space-y-4 xl:col-span-8 2xl:col-span-9">
@@ -222,9 +227,9 @@ export function DispatchPage() {
               {(
                 [
                   { key: "ACTIVE_GROUP", label: "Đang hoạt động" },
-                  { key: "OPEN", label: `Chờ nhận (${kpis.openCount})` },
+                  { key: "OPEN", label: `Chờ tài xế (${kpis.openCount})` },
                   { key: "SCHEDULED", label: "Đặt trước" },
-                  { key: "IN_FLIGHT", label: "Đang chạy" },
+                  { key: "IN_FLIGHT", label: "Đang lái hộ" },
                   { key: "COMPLETED", label: "Hoàn thành" },
                   { key: "CANCELLED", label: "Đã hủy" },
                   { key: "ALL", label: "Tất cả" }
@@ -251,13 +256,13 @@ export function DispatchPage() {
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Tìm mã cuốc, SĐT, địa chỉ, tài xế..."
+                placeholder="Tìm mã, khách, biển số xe khách, tài xế..."
                 className="h-9 w-full rounded-xl border border-slate-200 pl-9 pr-3 text-xs focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
               />
             </div>
           </div>
 
-          {/* Ride Cards / Table */}
+          {/* Ride Cards */}
           {isLoading ? (
             <div className="space-y-3">
               <div className="h-28 animate-pulse rounded-2xl bg-slate-200/70" />
@@ -266,8 +271,8 @@ export function DispatchPage() {
           ) : filteredRides.length === 0 ? (
             <EmptyState
               icon={<Radio className="h-6 w-6" />}
-              title="Không có cuốc xe nào phù hợp bộ lọc"
-              description="Thử chuyển tab trạng thái khác hoặc tạo một cuốc mới."
+              title="Không có cuốc lái hộ nào phù hợp bộ lọc"
+              description="Thử chuyển tab trạng thái khác hoặc tạo một cuốc lái hộ mới."
               action={
                 <button
                   type="button"
@@ -296,6 +301,7 @@ export function DispatchPage() {
                           {ride.code}
                         </span>
                         <RideStatusBadge status={ride.status} />
+                        <ServiceTypeBadge serviceType={ride.serviceType} short />
                         <span
                           className={`inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs font-semibold ${
                             ride.isScheduled
@@ -307,6 +313,10 @@ export function DispatchPage() {
                           {formatRideTime(ride.scheduledAt, ride.isScheduled)}
                         </span>
                         <VehicleTypeBadge vehicleType={ride.vehicleType} short />
+                        <TransmissionBadge
+                          transmission={ride.transmission}
+                          short
+                        />
                         <PaymentMethodBadge method={ride.paymentMethod} />
                       </div>
 
@@ -315,17 +325,35 @@ export function DispatchPage() {
                       </p>
                     </div>
 
+                    {/* Customer Car Strip */}
+                    {ride.customerVehicleModel || ride.customerLicensePlate ? (
+                      <div className="mt-2.5 inline-flex flex-wrap items-center gap-2 rounded-lg border border-indigo-100 bg-indigo-50/50 px-2.5 py-1 text-xs text-indigo-950">
+                        <Car className="h-3.5 w-3.5 text-indigo-600" />
+                        <span className="font-semibold">Xe khách:</span>
+                        <span>
+                          {ride.customerVehicleModel || "Chưa rõ dòng xe"}
+                        </span>
+                        {ride.customerLicensePlate ? (
+                          <span className="rounded bg-white px-1.5 py-0.5 font-mono text-[11px] font-bold text-slate-800 shadow-2xs">
+                            {ride.customerLicensePlate}
+                          </span>
+                        ) : null}
+                      </div>
+                    ) : null}
+
                     <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-12">
                       {/* Route */}
                       <div className="space-y-1 text-xs md:col-span-6">
                         <p className="font-medium text-slate-800">
                           <span className="font-bold text-emerald-600">
-                            Đón:{" "}
+                            Nhận xe:{" "}
                           </span>
                           {ride.pickupAddress}
                         </p>
                         <p className="font-medium text-slate-800">
-                          <span className="font-bold text-rose-600">Trả: </span>
+                          <span className="font-bold text-rose-600">
+                            Trả xe:{" "}
+                          </span>
                           {ride.dropoffAddress}
                         </p>
                         {ride.note ? (
@@ -351,15 +379,28 @@ export function DispatchPage() {
                       {/* Driver */}
                       <div className="text-xs md:col-span-3">
                         <p className="text-[11px] font-medium text-slate-400">
-                          Tài xế phụ trách
+                          Tài xế lái hộ
                         </p>
                         {ride.driver ? (
                           <>
-                            <p className="font-semibold text-slate-900">
-                              {ride.driver.fullName}
-                            </p>
-                            <p className="font-mono text-slate-500">
-                              {ride.driver.licensePlate || ride.driver.phone}
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <p className="font-semibold text-slate-900">
+                                {ride.driver.fullName}
+                              </p>
+                              {ride.driver.licenseClass ? (
+                                <LicenseClassBadge
+                                  licenseClass={ride.driver.licenseClass}
+                                  short
+                                />
+                              ) : null}
+                            </div>
+                            <p className="text-slate-500">
+                              <span className="font-mono">
+                                {ride.driver.phone}
+                              </span>
+                              {ride.driver.homeArea
+                                ? ` • ${ride.driver.homeArea}`
+                                : ""}
                             </p>
                           </>
                         ) : (
@@ -412,7 +453,7 @@ export function DispatchPage() {
                       ) : ride.status === "COMPLETED" ? (
                         <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
                           <CheckCircle2 className="h-3.5 w-3.5" />
-                          {ride.driverNote || "Đã hoàn thành"}
+                          {ride.driverNote || "Đã bàn giao xe"}
                         </span>
                       ) : (
                         <span className="text-xs text-rose-600">
@@ -427,17 +468,17 @@ export function DispatchPage() {
           )}
         </div>
 
-        {/* Right: Live Fleet Status Panel */}
+        {/* Right: Live Drivers Status Panel */}
         <aside className="xl:col-span-4 2xl:col-span-3">
           <div className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 xl:sticky xl:top-20 xl:max-h-[calc(100dvh-6.5rem)]">
             <div className="mb-3 flex shrink-0 items-center justify-between">
               <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
-                <Car className="h-4 w-4 text-indigo-600" />
-                Đội xe trực tuyến
+                <Users className="h-4 w-4 text-indigo-600" />
+                Tài xế trực tuyến
               </h2>
               <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-xs font-bold text-emerald-700">
                 {
-                  sortedFleet.filter((d) => d.driverStatus === "AVAILABLE")
+                  sortedDrivers.filter((d) => d.driverStatus === "AVAILABLE")
                     .length
                 }{" "}
                 rảnh
@@ -456,20 +497,28 @@ export function DispatchPage() {
                     className="rounded-xl border border-slate-100 bg-slate-50/80 p-3"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <p className="truncate text-xs font-bold text-slate-900">
-                        {driver.fullName}
-                      </p>
+                      <div className="flex min-w-0 items-center gap-1.5">
+                        <p className="truncate text-xs font-bold text-slate-900">
+                          {driver.fullName}
+                        </p>
+                        {driver.licenseClass ? (
+                          <LicenseClassBadge
+                            licenseClass={driver.licenseClass}
+                            short
+                          />
+                        ) : null}
+                      </div>
                       <DriverStatusBadge status={driver.driverStatus} />
                     </div>
-                    <div className="mt-1 flex items-center justify-between text-[11px] text-slate-500">
-                      <span>
-                        {driver.licensePlate || "—"} •{" "}
-                        {driver.vehicleType
-                          ? VEHICLE_TYPE_META[driver.vehicleType].shortLabel
-                          : "—"}
+                    <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-slate-500">
+                      <span className="truncate">
+                        {driver.homeArea || "Chưa rõ khu vực"}
+                        {driver.experienceYears != null
+                          ? ` • ${driver.experienceYears} năm KN`
+                          : ""}
                       </span>
                       {counts.assigned > 0 ? (
-                        <span className="font-semibold text-blue-700">
+                        <span className="shrink-0 font-semibold text-blue-700">
                           {counts.assigned} lịch hẹn
                         </span>
                       ) : null}
@@ -512,11 +561,11 @@ export function DispatchPage() {
           await cancelMutation.mutateAsync({ rideId: cancelTarget.id, reason });
         }}
         title={`Hủy cuốc ${cancelTarget?.code || ""}`}
-        description="Cuốc xe sẽ chuyển sang trạng thái Đã hủy và giải phóng tài xế (nếu đang gán)."
+        description="Cuốc lái hộ sẽ chuyển sang trạng thái Đã hủy và giải phóng tài xế (nếu đang gán)."
         confirmLabel="Xác nhận hủy cuốc"
         requireReason
         reasonLabel="Lý do hủy cuốc"
-        reasonPlaceholder="VD: Khách báo hủy chuyến, đổi kế hoạch..."
+        reasonPlaceholder="VD: Người nhà khách đến lái thay, khách đổi lịch..."
         loading={cancelMutation.isPending}
       />
     </div>

@@ -1,5 +1,6 @@
 -- ============================================================================
--- BookCar Management — Initial PostgreSQL Schema, RLS, Atomic RPCs & Realtime
+-- BookCar Lái Hộ — PostgreSQL Schema, RLS, Atomic RPCs & Realtime
+-- Business Model: Designated Driver / Chauffeur-on-Demand (Driver has NO own car)
 -- Target: Supabase PostgreSQL (Region recommended: ap-southeast-1 / Singapore)
 -- ============================================================================
 
@@ -15,9 +16,10 @@ create table if not exists public.profiles (
   full_name text not null,
   role text not null check (role in ('ADMIN', 'DISPATCHER', 'DRIVER')),
   is_active boolean not null default true,
-  vehicle_type text check (vehicle_type in ('SEDAN_4', 'SUV_7', 'VAN_16')),
-  vehicle_model text,
-  license_plate text,
+  license_class text check (license_class in ('B1', 'B2', 'C', 'D')),
+  license_number text,
+  experience_years integer check (experience_years >= 0 and experience_years <= 50),
+  home_area text,
   driver_status text not null default 'OFFLINE'
     check (driver_status in ('AVAILABLE', 'ON_TRIP', 'OFFLINE')),
   created_at timestamptz not null default now(),
@@ -27,9 +29,13 @@ create table if not exists public.profiles (
 create table if not exists public.route_presets (
   id uuid primary key default gen_random_uuid(),
   name text not null,
+  service_type text not null default 'AFTER_PARTY'
+    check (service_type in ('AFTER_PARTY', 'CITY_TRIP', 'LONG_DISTANCE', 'CAR_DELIVERY')),
   pickup_default text not null,
   dropoff_default text not null,
   vehicle_type text not null check (vehicle_type in ('SEDAN_4', 'SUV_7', 'VAN_16')),
+  transmission text not null default 'AUTOMATIC'
+    check (transmission in ('AUTOMATIC', 'MANUAL')),
   default_fare integer not null check (default_fare >= 0),
   is_active boolean not null default true,
   created_at timestamptz not null default now(),
@@ -48,6 +54,8 @@ create table if not exists public.rides (
     check (status in ('OPEN', 'ASSIGNED', 'EN_ROUTE_PICKUP', 'IN_PROGRESS', 'COMPLETED', 'CANCELLED')),
   dispatch_mode text not null default 'POOL'
     check (dispatch_mode in ('POOL', 'DIRECT')),
+  service_type text not null default 'AFTER_PARTY'
+    check (service_type in ('AFTER_PARTY', 'CITY_TRIP', 'LONG_DISTANCE', 'CAR_DELIVERY')),
   is_scheduled boolean not null default false,
   scheduled_at timestamptz,
 
@@ -57,7 +65,13 @@ create table if not exists public.rides (
   dropoff_address text not null,
   note text,
 
+  -- Customer's own vehicle (to be driven by the designated driver)
   vehicle_type text not null check (vehicle_type in ('SEDAN_4', 'SUV_7', 'VAN_16')),
+  transmission text not null default 'AUTOMATIC'
+    check (transmission in ('AUTOMATIC', 'MANUAL')),
+  customer_vehicle_model text,
+  customer_license_plate text,
+
   fare_amount integer not null check (fare_amount >= 0),
   payment_method text not null default 'CASH'
     check (payment_method in ('CASH', 'BANK_TRANSFER', 'COMPANY_ACCOUNT')),
@@ -72,6 +86,7 @@ create table if not exists public.rides (
   completed_at timestamptz,
   cancelled_at timestamptz,
   cancel_reason text,
+  vehicle_condition_note text,
   driver_note text,
 
   created_at timestamptz not null default now(),
@@ -151,6 +166,29 @@ as $$
       and is_active = true
       and role in ('ADMIN', 'DISPATCHER')
   );
+$$;
+
+create or replace function public.can_driver_operate_vehicle(
+  p_license_class text,
+  p_vehicle_type text,
+  p_transmission text
+)
+returns boolean
+language plpgsql
+immutable
+as $$
+begin
+  if p_license_class is null then
+    return false;
+  end if;
+  if p_vehicle_type = 'VAN_16' and p_license_class <> 'D' then
+    return false;
+  end if;
+  if p_transmission = 'MANUAL' and p_license_class = 'B1' then
+    return false;
+  end if;
+  return p_license_class in ('B1', 'B2', 'C', 'D');
+end;
 $$;
 
 create or replace function public.generate_ride_code()
@@ -293,7 +331,11 @@ create or replace function public.create_ride(
   p_scheduled_at timestamptz,
   p_dispatch_mode text,
   p_driver_id uuid,
-  p_route_preset_id uuid
+  p_route_preset_id uuid,
+  p_service_type text default 'AFTER_PARTY',
+  p_transmission text default 'AUTOMATIC',
+  p_customer_vehicle_model text default null,
+  p_customer_license_plate text default null
 )
 returns public.rides
 language plpgsql
@@ -305,6 +347,9 @@ declare
   v_status text;
   v_assigned_at timestamptz := null;
   v_driver uuid := null;
+  v_driver_license text;
+  v_service text := coalesce(p_service_type, 'AFTER_PARTY');
+  v_trans text := coalesce(p_transmission, 'AUTOMATIC');
   v_ride public.rides;
 begin
   if not public.is_dispatcher_or_admin() then
@@ -315,12 +360,18 @@ begin
     if p_driver_id is null then
       raise exception 'DRIVER_REQUIRED';
     end if;
-    if not exists (
-      select 1 from public.profiles
-      where id = p_driver_id and role = 'DRIVER' and is_active = true
-    ) then
+    select license_class into v_driver_license
+    from public.profiles
+    where id = p_driver_id and role = 'DRIVER' and is_active = true;
+
+    if not found then
       raise exception 'DRIVER_NOT_FOUND';
     end if;
+
+    if not public.can_driver_operate_vehicle(v_driver_license, p_vehicle_type, v_trans) then
+      raise exception 'LICENSE_INCOMPATIBLE';
+    end if;
+
     v_status := 'ASSIGNED';
     v_assigned_at := now();
     v_driver := p_driver_id;
@@ -331,17 +382,21 @@ begin
   v_code := public.generate_ride_code();
 
   insert into public.rides (
-    code, status, dispatch_mode, is_scheduled, scheduled_at,
+    code, status, dispatch_mode, service_type, is_scheduled, scheduled_at,
     customer_name, customer_phone, pickup_address, dropoff_address, note,
-    vehicle_type, fare_amount, payment_method, route_preset_id,
+    vehicle_type, transmission, customer_vehicle_model, customer_license_plate,
+    fare_amount, payment_method, route_preset_id,
     created_by, driver_id, assigned_at
   )
   values (
-    v_code, v_status, p_dispatch_mode, coalesce(p_is_scheduled, false),
+    v_code, v_status, p_dispatch_mode, v_service, coalesce(p_is_scheduled, false),
     case when coalesce(p_is_scheduled, false) then p_scheduled_at else null end,
     trim(p_customer_name), trim(p_customer_phone),
     trim(p_pickup_address), trim(p_dropoff_address), nullif(trim(coalesce(p_note, '')), ''),
-    p_vehicle_type, p_fare_amount, coalesce(p_payment_method, 'CASH'), p_route_preset_id,
+    p_vehicle_type, v_trans,
+    nullif(trim(coalesce(p_customer_vehicle_model, '')), ''),
+    upper(nullif(trim(coalesce(p_customer_license_plate, '')), '')),
+    p_fare_amount, coalesce(p_payment_method, 'CASH'), p_route_preset_id,
     auth.uid(), v_driver, v_assigned_at
   )
   returning * into v_ride;
@@ -349,7 +404,7 @@ begin
   insert into public.ride_events (ride_id, actor_id, action, from_status, to_status, note)
   values (
     v_ride.id, auth.uid(), 'CREATED', null, v_ride.status,
-    case when v_ride.driver_id is not null then 'Tạo cuốc và gán đích danh tài xế' else 'Tạo cuốc và đẩy lên sàn chung' end
+    case when v_ride.driver_id is not null then 'Tạo cuốc lái hộ và gán đích danh tài xế' else 'Tạo cuốc lái hộ và đẩy lên sàn chung' end
   );
 
   return v_ride;
@@ -369,7 +424,11 @@ create or replace function public.update_ride(
   p_payment_method text default null,
   p_is_scheduled boolean default null,
   p_scheduled_at timestamptz default null,
-  p_route_preset_id uuid default null
+  p_route_preset_id uuid default null,
+  p_service_type text default null,
+  p_transmission text default null,
+  p_customer_vehicle_model text default null,
+  p_customer_license_plate text default null
 )
 returns public.rides
 language plpgsql
@@ -378,6 +437,9 @@ set search_path = public
 as $$
 declare
   v_ride public.rides;
+  v_driver_license text;
+  v_next_vehicle text;
+  v_next_transmission text;
 begin
   if not public.is_dispatcher_or_admin() then
     raise exception 'FORBIDDEN';
@@ -391,14 +453,31 @@ begin
     raise exception 'INVALID_TRANSITION';
   end if;
 
+  v_next_vehicle := coalesce(p_vehicle_type, v_ride.vehicle_type);
+  v_next_transmission := coalesce(p_transmission, v_ride.transmission);
+
+  if v_ride.driver_id is not null then
+    select license_class into v_driver_license
+    from public.profiles
+    where id = v_ride.driver_id;
+
+    if not public.can_driver_operate_vehicle(v_driver_license, v_next_vehicle, v_next_transmission) then
+      raise exception 'LICENSE_INCOMPATIBLE';
+    end if;
+  end if;
+
   update public.rides
   set
+    service_type = coalesce(p_service_type, service_type),
     customer_name = coalesce(nullif(trim(p_customer_name), ''), customer_name),
     customer_phone = coalesce(nullif(trim(p_customer_phone), ''), customer_phone),
     pickup_address = coalesce(nullif(trim(p_pickup_address), ''), pickup_address),
     dropoff_address = coalesce(nullif(trim(p_dropoff_address), ''), dropoff_address),
     note = case when p_note is not null then nullif(trim(p_note), '') else note end,
-    vehicle_type = coalesce(p_vehicle_type, vehicle_type),
+    vehicle_type = v_next_vehicle,
+    transmission = v_next_transmission,
+    customer_vehicle_model = case when p_customer_vehicle_model is not null then nullif(trim(p_customer_vehicle_model), '') else customer_vehicle_model end,
+    customer_license_plate = case when p_customer_license_plate is not null then upper(nullif(trim(p_customer_license_plate), '')) else customer_license_plate end,
     fare_amount = coalesce(p_fare_amount, fare_amount),
     payment_method = coalesce(p_payment_method, payment_method),
     is_scheduled = coalesce(p_is_scheduled, is_scheduled),
@@ -412,13 +491,13 @@ begin
   returning * into v_ride;
 
   insert into public.ride_events (ride_id, actor_id, action, from_status, to_status, note)
-  values (v_ride.id, auth.uid(), 'UPDATED', v_ride.status, v_ride.status, 'Điều phối cập nhật thông tin cuốc');
+  values (v_ride.id, auth.uid(), 'UPDATED', v_ride.status, v_ride.status, 'Điều phối cập nhật thông tin cuốc lái hộ');
 
   return v_ride;
 end;
 $$;
 
--- 4.3 claim_ride (Atomic concurrency protection)
+-- 4.3 claim_ride (Atomic concurrency & license compatibility protection)
 create or replace function public.claim_ride(p_ride_id uuid)
 returns public.rides
 language plpgsql
@@ -439,6 +518,23 @@ begin
 
   if v_driver.driver_status = 'OFFLINE' then
     raise exception 'DRIVER_OFFLINE';
+  end if;
+
+  select * into v_ride
+  from public.rides
+  where id = p_ride_id
+  for update;
+
+  if not found then
+    raise exception 'RIDE_NOT_FOUND';
+  end if;
+
+  if v_ride.status <> 'OPEN' or v_ride.driver_id is not null then
+    raise exception 'RIDE_ALREADY_TAKEN';
+  end if;
+
+  if not public.can_driver_operate_vehicle(v_driver.license_class, v_ride.vehicle_type, v_ride.transmission) then
+    raise exception 'LICENSE_INCOMPATIBLE';
   end if;
 
   update public.rides
@@ -477,6 +573,7 @@ declare
   v_prev_driver uuid;
   v_prev_status text;
   v_target_name text;
+  v_target_license text;
 begin
   if not public.is_dispatcher_or_admin() then
     raise exception 'FORBIDDEN';
@@ -510,12 +607,16 @@ begin
     insert into public.ride_events (ride_id, actor_id, action, from_status, to_status, note)
     values (v_ride.id, auth.uid(), 'RELEASED', v_prev_status, 'OPEN', 'Điều phối rút cuốc về sàn chung');
   else
-    select full_name into v_target_name
+    select full_name, license_class into v_target_name, v_target_license
     from public.profiles
     where id = p_driver_id and role = 'DRIVER' and is_active = true;
 
     if not found then
       raise exception 'DRIVER_NOT_FOUND';
+    end if;
+
+    if not public.can_driver_operate_vehicle(v_target_license, v_ride.vehicle_type, v_ride.transmission) then
+      raise exception 'LICENSE_INCOMPATIBLE';
     end if;
 
     update public.rides
@@ -591,7 +692,8 @@ $$;
 create or replace function public.advance_ride_status(
   p_ride_id uuid,
   p_next_status text,
-  p_driver_note text default null
+  p_driver_note text default null,
+  p_vehicle_condition_note text default null
 )
 returns public.rides
 language plpgsql
@@ -603,6 +705,7 @@ declare
   v_is_admin boolean := public.is_dispatcher_or_admin();
   v_prev_status text;
   v_active_other integer;
+  v_event_note text;
 begin
   select * into v_ride from public.rides where id = p_ride_id for update;
   if not found then
@@ -641,24 +744,39 @@ begin
     en_route_at = case when p_next_status = 'EN_ROUTE_PICKUP' then now() else en_route_at end,
     started_at = case when p_next_status = 'IN_PROGRESS' then now() else started_at end,
     completed_at = case when p_next_status = 'COMPLETED' then now() else completed_at end,
-    driver_note = case when p_driver_note is not null then nullif(trim(p_driver_note), '') else driver_note end
+    vehicle_condition_note = case
+      when p_vehicle_condition_note is not null then nullif(trim(p_vehicle_condition_note), '')
+      else vehicle_condition_note
+    end,
+    driver_note = case
+      when p_driver_note is not null then nullif(trim(p_driver_note), '')
+      else driver_note
+    end
   where id = p_ride_id
   returning * into v_ride;
 
   perform public.sync_driver_status(v_ride.driver_id);
 
-  insert into public.ride_events (ride_id, actor_id, action, from_status, to_status, note)
-  values (
-    v_ride.id, auth.uid(), 'STATUS_CHANGED', v_prev_status, p_next_status,
-    coalesce(
+  if p_next_status = 'IN_PROGRESS' then
+    v_event_note := coalesce(
+      nullif(trim(coalesce(p_vehicle_condition_note, '')), ''),
       nullif(trim(coalesce(p_driver_note, '')), ''),
-      case p_next_status
-        when 'EN_ROUTE_PICKUP' then 'Tài xế bắt đầu di chuyển đón khách'
-        when 'IN_PROGRESS' then 'Đã đón khách, bắt đầu hành trình'
-        when 'COMPLETED' then 'Hoàn thành chuyến đi'
-      end
-    )
-  );
+      'Đã nhận xe khách và bắt đầu lái hộ'
+    );
+  elsif p_next_status = 'COMPLETED' then
+    v_event_note := coalesce(
+      nullif(trim(coalesce(p_driver_note, '')), ''),
+      'Đã bàn giao xe khách và hoàn thành chuyến'
+    );
+  else
+    v_event_note := coalesce(
+      nullif(trim(coalesce(p_driver_note, '')), ''),
+      'Tài xế bắt đầu di chuyển đến điểm nhận xe khách'
+    );
+  end if;
+
+  insert into public.ride_events (ride_id, actor_id, action, from_status, to_status, note)
+  values (v_ride.id, auth.uid(), 'STATUS_CHANGED', v_prev_status, p_next_status, v_event_note);
 
   return v_ride;
 end;
@@ -761,12 +879,13 @@ end;
 $$;
 
 -- Grant execute permissions to authenticated users
-grant execute on function public.create_ride(text, text, text, text, text, text, integer, text, boolean, timestamptz, text, uuid, uuid) to authenticated;
-grant execute on function public.update_ride(uuid, text, text, text, text, text, text, integer, text, boolean, timestamptz, uuid) to authenticated;
+grant execute on function public.can_driver_operate_vehicle(text, text, text) to authenticated;
+grant execute on function public.create_ride(text, text, text, text, text, text, integer, text, boolean, timestamptz, text, uuid, uuid, text, text, text, text) to authenticated;
+grant execute on function public.update_ride(uuid, text, text, text, text, text, text, integer, text, boolean, timestamptz, uuid, text, text, text, text) to authenticated;
 grant execute on function public.claim_ride(uuid) to authenticated;
 grant execute on function public.assign_ride(uuid, uuid) to authenticated;
 grant execute on function public.release_ride(uuid, text) to authenticated;
-grant execute on function public.advance_ride_status(uuid, text, text) to authenticated;
+grant execute on function public.advance_ride_status(uuid, text, text, text) to authenticated;
 grant execute on function public.cancel_ride(uuid, text) to authenticated;
 grant execute on function public.set_driver_status(text) to authenticated;
 

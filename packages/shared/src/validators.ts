@@ -2,6 +2,14 @@ import { z } from "zod";
 import { isValidVietnamPhone, normalizePhone } from "./phone-auth";
 
 export const vehicleTypeSchema = z.enum(["SEDAN_4", "SUV_7", "VAN_16"]);
+export const transmissionSchema = z.enum(["AUTOMATIC", "MANUAL"]);
+export const licenseClassSchema = z.enum(["B1", "B2", "C", "D"]);
+export const serviceTypeSchema = z.enum([
+  "AFTER_PARTY",
+  "CITY_TRIP",
+  "LONG_DISTANCE",
+  "CAR_DELIVERY"
+]);
 export const paymentMethodSchema = z.enum([
   "CASH",
   "BANK_TRANSFER",
@@ -17,6 +25,39 @@ const phoneSchema = z
     message: "Số điện thoại không hợp lệ (VD: 0901234567)"
   })
   .transform(normalizePhone);
+
+const optionalTrimmedString = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null));
+
+const optionalLicensePlateSchema = z
+  .string()
+  .trim()
+  .max(20, "Biển số xe khách tối đa 20 ký tự")
+  .optional()
+  .nullable()
+  .refine((v) => !v || v.length === 0 || v.length >= 4, {
+    message: "Biển số xe khách tối thiểu 4 ký tự (VD: 51K-888.68)"
+  })
+  .transform((v) => (v && v.length > 0 ? v.toUpperCase() : null));
+
+const optionalExperienceYearsSchema = z
+  .union([
+    z.literal(""),
+    z.null(),
+    z.undefined(),
+    z.coerce
+      .number()
+      .int("Số năm kinh nghiệm phải là số nguyên")
+      .min(0, "Số năm kinh nghiệm không hợp lệ")
+      .max(50, "Số năm kinh nghiệm tối đa 50 năm")
+  ])
+  .transform((v) => (v === "" || v === undefined ? null : v));
 
 export const loginSchema = z.object({
   phone: phoneSchema,
@@ -35,12 +76,16 @@ export const changePasswordSchema = z
 
 export const createRideSchema = z
   .object({
+    serviceType: serviceTypeSchema.default("AFTER_PARTY"),
     customerName: z.string().trim().min(2, "Vui lòng nhập tên khách hàng"),
     customerPhone: phoneSchema,
-    pickupAddress: z.string().trim().min(3, "Vui lòng nhập điểm đón"),
-    dropoffAddress: z.string().trim().min(3, "Vui lòng nhập điểm trả"),
+    pickupAddress: z.string().trim().min(3, "Vui lòng nhập điểm nhận xe khách"),
+    dropoffAddress: z.string().trim().min(3, "Vui lòng nhập điểm trả xe / điểm đến"),
     note: z.string().trim().max(500).optional().nullable(),
     vehicleType: vehicleTypeSchema,
+    transmission: transmissionSchema.default("AUTOMATIC"),
+    customerVehicleModel: optionalTrimmedString(100),
+    customerLicensePlate: optionalLicensePlateSchema,
     fareAmount: z.coerce
       .number()
       .int("Giá cước phải là số nguyên")
@@ -57,7 +102,7 @@ export const createRideSchema = z
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["scheduledAt"],
-        message: "Vui lòng chọn ngày giờ đón cho cuốc đặt trước"
+        message: "Vui lòng chọn ngày giờ nhận xe cho cuốc đặt trước"
       });
     }
     if (data.dispatchMode === "DIRECT" && !data.driverId) {
@@ -70,12 +115,16 @@ export const createRideSchema = z
   });
 
 export const updateRideSchema = z.object({
+  serviceType: serviceTypeSchema.optional(),
   customerName: z.string().trim().min(2, "Tên khách quá ngắn").optional(),
   customerPhone: phoneSchema.optional(),
-  pickupAddress: z.string().trim().min(3, "Điểm đón quá ngắn").optional(),
-  dropoffAddress: z.string().trim().min(3, "Điểm trả quá ngắn").optional(),
+  pickupAddress: z.string().trim().min(3, "Điểm nhận xe quá ngắn").optional(),
+  dropoffAddress: z.string().trim().min(3, "Điểm trả xe quá ngắn").optional(),
   note: z.string().trim().max(500).optional().nullable(),
   vehicleType: vehicleTypeSchema.optional(),
+  transmission: transmissionSchema.optional(),
+  customerVehicleModel: optionalTrimmedString(100),
+  customerLicensePlate: optionalLicensePlateSchema,
   fareAmount: z.coerce.number().int().min(0).optional(),
   paymentMethod: paymentMethodSchema.optional(),
   isScheduled: z.boolean().optional(),
@@ -103,35 +152,30 @@ export const createDriverSchema = z.object({
   fullName: z.string().trim().min(2, "Vui lòng nhập họ tên tài xế"),
   phone: phoneSchema,
   password: z.string().min(6, "Mật khẩu tối thiểu 6 ký tự"),
-  vehicleType: vehicleTypeSchema,
-  vehicleModel: z.string().trim().min(2, "Vui lòng nhập dòng xe"),
-  licensePlate: z
-    .string()
-    .trim()
-    .min(5, "Vui lòng nhập biển số xe hợp lệ")
-    .transform((v) => v.toUpperCase())
+  licenseClass: licenseClassSchema,
+  licenseNumber: optionalTrimmedString(30),
+  experienceYears: optionalExperienceYearsSchema,
+  homeArea: optionalTrimmedString(120)
 });
 
 export const updateDriverSchema = z.object({
   fullName: z.string().trim().min(2).optional(),
   phone: phoneSchema.optional(),
-  vehicleType: vehicleTypeSchema.optional(),
-  vehicleModel: z.string().trim().min(2).optional(),
-  licensePlate: z
-    .string()
-    .trim()
-    .min(5)
-    .transform((v) => v.toUpperCase())
-    .optional(),
+  licenseClass: licenseClassSchema.optional(),
+  licenseNumber: optionalTrimmedString(30),
+  experienceYears: optionalExperienceYearsSchema,
+  homeArea: optionalTrimmedString(120),
   isActive: z.boolean().optional(),
   newPassword: z.string().min(6, "Mật khẩu mới tối thiểu 6 ký tự").optional()
 });
 
 export const routePresetSchema = z.object({
-  name: z.string().trim().min(3, "Vui lòng nhập tên tuyến"),
-  pickupDefault: z.string().trim().min(2, "Vui lòng nhập điểm đón mặc định"),
-  dropoffDefault: z.string().trim().min(2, "Vui lòng nhập điểm trả mặc định"),
+  name: z.string().trim().min(3, "Vui lòng nhập tên gói / tuyến"),
+  serviceType: serviceTypeSchema.default("AFTER_PARTY"),
+  pickupDefault: z.string().trim().min(2, "Vui lòng nhập điểm nhận xe mặc định"),
+  dropoffDefault: z.string().trim().min(2, "Vui lòng nhập điểm trả xe mặc định"),
   vehicleType: vehicleTypeSchema,
+  transmission: transmissionSchema.default("AUTOMATIC"),
   defaultFare: z.coerce
     .number()
     .int("Giá cước phải là số nguyên")

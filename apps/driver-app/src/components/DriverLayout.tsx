@@ -9,7 +9,7 @@ import {
   WifiOff
 } from "lucide-react";
 import { NavLink, Outlet } from "react-router-dom";
-import { VEHICLE_TYPE_META } from "@bookcar/shared";
+import { LICENSE_CLASS_META } from "@bookcar/shared";
 import { useToast } from "@bookcar/ui";
 import { useAuth } from "../contexts/AuthContext";
 import { useRealtimeSync } from "../hooks/useRealtimeSync";
@@ -32,7 +32,7 @@ export function DriverLayout() {
       setLocalUser(updated);
       toast.success(
         updated.driverStatus === "AVAILABLE"
-          ? "Đã bật trạng thái Sẵn sàng nhận cuốc"
+          ? "Đã bật trạng thái Sẵn sàng nhận cuốc lái hộ"
           : "Đã chuyển sang trạng thái Nghỉ"
       );
     },
@@ -48,9 +48,9 @@ export function DriverLayout() {
 
   const isOnTrip = user.driverStatus === "ON_TRIP";
   const isAvailable = user.driverStatus === "AVAILABLE";
-  const vehicleShort = user.vehicleType
-    ? VEHICLE_TYPE_META[user.vehicleType].shortLabel
-    : "";
+  const licenseInfo = user.licenseClass
+    ? LICENSE_CLASS_META[user.licenseClass]
+    : null;
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-slate-50 shadow-sm sm:border-x sm:border-slate-200">
@@ -82,16 +82,17 @@ export function DriverLayout() {
               </span>
             </div>
             <p className="mt-0.5 truncate text-xs text-slate-500">
-              {user.licensePlate || "Chưa gán xe"}
-              {vehicleShort ? ` • ${vehicleShort}` : ""}
-              {user.vehicleModel ? ` • ${user.vehicleModel}` : ""}
+              {licenseInfo
+                ? `${licenseInfo.label} (${licenseInfo.canDriveManual ? "MT & AT" : "Chỉ AT"})`
+                : "Chưa cập nhật bằng lái"}
+              {user.homeArea ? ` • ${user.homeArea}` : ""}
             </p>
           </div>
 
           {isOnTrip ? (
             <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-bold text-blue-700">
               <span className="h-2 w-2 animate-pulse rounded-full bg-blue-600" />
-              Đang chạy
+              Đang lái hộ
             </span>
           ) : (
             <button

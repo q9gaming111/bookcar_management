@@ -22,33 +22,48 @@ const phoneSchema = z
   })
   .transform(normalizePhone);
 
-const vehicleTypeSchema = z.enum(["SEDAN_4", "SUV_7", "VAN_16"]);
+const licenseClassSchema = z.enum(["B1", "B2", "C", "D"]);
+
+const optionalTrimmedString = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max)
+    .optional()
+    .nullable()
+    .transform((v) => (v && v.length > 0 ? v : null));
+
+const optionalExperienceYearsSchema = z
+  .union([
+    z.literal(""),
+    z.null(),
+    z.undefined(),
+    z.coerce
+      .number()
+      .int("Số năm kinh nghiệm phải là số nguyên")
+      .min(0, "Số năm kinh nghiệm không hợp lệ")
+      .max(50, "Số năm kinh nghiệm tối đa 50 năm")
+  ])
+  .transform((v) => (v === "" || v === undefined ? null : v));
 
 const createDriverBodySchema = z.object({
   fullName: z.string().trim().min(2, "Vui lòng nhập họ tên tài xế"),
   phone: phoneSchema,
   password: z.string().min(6, "Mật khẩu tối thiểu 6 ký tự"),
-  vehicleType: vehicleTypeSchema,
-  vehicleModel: z.string().trim().min(2, "Vui lòng nhập dòng xe"),
-  licensePlate: z
-    .string()
-    .trim()
-    .min(5, "Biển số xe không hợp lệ")
-    .transform((v) => v.toUpperCase())
+  licenseClass: licenseClassSchema,
+  licenseNumber: optionalTrimmedString(30),
+  experienceYears: optionalExperienceYearsSchema,
+  homeArea: optionalTrimmedString(120)
 });
 
 const updateDriverBodySchema = z.object({
   id: z.string().min(1, "Thiếu ID tài xế"),
   fullName: z.string().trim().min(2).optional(),
   phone: phoneSchema.optional(),
-  vehicleType: vehicleTypeSchema.optional(),
-  vehicleModel: z.string().trim().min(2).optional(),
-  licensePlate: z
-    .string()
-    .trim()
-    .min(5)
-    .transform((v) => v.toUpperCase())
-    .optional(),
+  licenseClass: licenseClassSchema.optional(),
+  licenseNumber: optionalTrimmedString(30),
+  experienceYears: optionalExperienceYearsSchema,
+  homeArea: optionalTrimmedString(120),
   isActive: z.boolean().optional(),
   newPassword: z.string().min(6, "Mật khẩu mới tối thiểu 6 ký tự").optional()
 });
@@ -173,9 +188,10 @@ export async function handleAdminDriversRequest(
         full_name: d.fullName,
         role: "DRIVER",
         is_active: true,
-        vehicle_type: d.vehicleType,
-        vehicle_model: d.vehicleModel,
-        license_plate: d.licensePlate,
+        license_class: d.licenseClass,
+        license_number: d.licenseNumber ?? null,
+        experience_years: d.experienceYears ?? null,
+        home_area: d.homeArea ?? null,
         driver_status: "AVAILABLE"
       });
 
@@ -193,12 +209,16 @@ export async function handleAdminDriversRequest(
   }
 
   // PATCH
+  const rawBody = (req.body && typeof req.body === "object"
+    ? (req.body as Record<string, unknown>)
+    : {}) as Record<string, unknown>;
   const parsed = updateDriverBodySchema.safeParse(req.body);
   if (!parsed.success) {
     return {
       status: 400,
       body: {
-        error: parsed.error.issues[0]?.message || "Dữ liệu cập nhật không hợp lệ."
+        error:
+          parsed.error.issues[0]?.message || "Dữ liệu cập nhật không hợp lệ."
       }
     };
   }
@@ -224,11 +244,13 @@ export async function handleAdminDriversRequest(
   const profileUpdates: Record<string, unknown> = {};
   if (d.fullName !== undefined) profileUpdates.full_name = d.fullName;
   if (d.phone !== undefined) profileUpdates.phone = d.phone;
-  if (d.vehicleType !== undefined) profileUpdates.vehicle_type = d.vehicleType;
-  if (d.vehicleModel !== undefined)
-    profileUpdates.vehicle_model = d.vehicleModel;
-  if (d.licensePlate !== undefined)
-    profileUpdates.license_plate = d.licensePlate;
+  if (d.licenseClass !== undefined)
+    profileUpdates.license_class = d.licenseClass;
+  if ("licenseNumber" in rawBody)
+    profileUpdates.license_number = d.licenseNumber;
+  if ("experienceYears" in rawBody)
+    profileUpdates.experience_years = d.experienceYears;
+  if ("homeArea" in rawBody) profileUpdates.home_area = d.homeArea;
   if (d.isActive !== undefined) profileUpdates.is_active = d.isActive;
 
   const { data: updated, error: updateErr } = await client.updateDriverProfile(
@@ -239,7 +261,9 @@ export async function handleAdminDriversRequest(
   if (updateErr || !updated) {
     return {
       status: 400,
-      body: { error: updateErr?.message || "Không thể cập nhật hồ sơ tài xế." }
+      body: {
+        error: updateErr?.message || "Không thể cập nhật hồ sơ tài xế."
+      }
     };
   }
 

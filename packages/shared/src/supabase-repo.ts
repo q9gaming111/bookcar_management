@@ -6,6 +6,7 @@ import type {
   CreateDriverInput,
   CreateRideInput,
   DriverStatus,
+  LicenseClass,
   Profile,
   RealtimeChangeEvent,
   RealtimeConnectionStatus,
@@ -15,6 +16,8 @@ import type {
   RideStatus,
   RoutePreset,
   RoutePresetInput,
+  ServiceType,
+  TransmissionType,
   UpdateDriverInput,
   UpdateRideInput
 } from "./types";
@@ -25,9 +28,10 @@ interface DbProfile {
   full_name: string;
   role: Profile["role"];
   is_active: boolean;
-  vehicle_type: Profile["vehicleType"];
-  vehicle_model: string | null;
-  license_plate: string | null;
+  license_class: LicenseClass | null;
+  license_number: string | null;
+  experience_years: number | null;
+  home_area: string | null;
   driver_status: DriverStatus;
   created_at: string;
   updated_at: string;
@@ -36,9 +40,11 @@ interface DbProfile {
 interface DbRoutePreset {
   id: string;
   name: string;
+  service_type: ServiceType;
   pickup_default: string;
   dropoff_default: string;
   vehicle_type: RoutePreset["vehicleType"];
+  transmission: TransmissionType;
   default_fare: number;
   is_active: boolean;
   created_at: string;
@@ -62,6 +68,7 @@ interface DbRide {
   code: string;
   status: RideStatus;
   dispatch_mode: Ride["dispatchMode"];
+  service_type: ServiceType;
   is_scheduled: boolean;
   scheduled_at: string | null;
   customer_name: string;
@@ -70,6 +77,9 @@ interface DbRide {
   dropoff_address: string;
   note: string | null;
   vehicle_type: Ride["vehicleType"];
+  transmission: TransmissionType;
+  customer_vehicle_model: string | null;
+  customer_license_plate: string | null;
   fare_amount: number;
   payment_method: Ride["paymentMethod"];
   route_preset_id: string | null;
@@ -81,6 +91,7 @@ interface DbRide {
   completed_at: string | null;
   cancelled_at: string | null;
   cancel_reason: string | null;
+  vehicle_condition_note: string | null;
   driver_note: string | null;
   created_at: string;
   updated_at: string;
@@ -97,9 +108,10 @@ function mapProfile(row: DbProfile): Profile {
     fullName: row.full_name,
     role: row.role,
     isActive: row.is_active,
-    vehicleType: row.vehicle_type,
-    vehicleModel: row.vehicle_model,
-    licensePlate: row.license_plate,
+    licenseClass: row.license_class ?? null,
+    licenseNumber: row.license_number ?? null,
+    experienceYears: row.experience_years ?? null,
+    homeArea: row.home_area ?? null,
     driverStatus: row.driver_status,
     createdAt: row.created_at,
     updatedAt: row.updated_at
@@ -110,9 +122,11 @@ function mapRoutePreset(row: DbRoutePreset): RoutePreset {
   return {
     id: row.id,
     name: row.name,
+    serviceType: row.service_type || "AFTER_PARTY",
     pickupDefault: row.pickup_default,
     dropoffDefault: row.dropoff_default,
     vehicleType: row.vehicle_type,
+    transmission: row.transmission || "AUTOMATIC",
     defaultFare: row.default_fare,
     isActive: row.is_active,
     createdAt: row.created_at,
@@ -147,6 +161,7 @@ function mapRide(row: DbRide): Ride {
     code: row.code,
     status: row.status,
     dispatchMode: row.dispatch_mode,
+    serviceType: row.service_type || "AFTER_PARTY",
     isScheduled: row.is_scheduled,
     scheduledAt: row.scheduled_at,
     customerName: row.customer_name,
@@ -155,6 +170,9 @@ function mapRide(row: DbRide): Ride {
     dropoffAddress: row.dropoff_address,
     note: row.note,
     vehicleType: row.vehicle_type,
+    transmission: row.transmission || "AUTOMATIC",
+    customerVehicleModel: row.customer_vehicle_model ?? null,
+    customerLicensePlate: row.customer_license_plate ?? null,
     fareAmount: row.fare_amount,
     paymentMethod: row.payment_method,
     routePresetId: row.route_preset_id,
@@ -166,6 +184,7 @@ function mapRide(row: DbRide): Ride {
     completedAt: row.completed_at,
     cancelledAt: row.cancelled_at,
     cancelReason: row.cancel_reason,
+    vehicleConditionNote: row.vehicle_condition_note ?? null,
     driverNote: row.driver_note,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -195,16 +214,25 @@ function translateSupabaseError(message: string): Error {
   if (message.includes("RIDE_ALREADY_TAKEN")) {
     return new Error("Cuốc này vừa có tài xế khác nhận rồi!");
   }
+  if (message.includes("LICENSE_INCOMPATIBLE")) {
+    return new Error(
+      "Hạng bằng lái của tài xế không phù hợp với loại xe hoặc hộp số của cuốc này."
+    );
+  }
   if (message.includes("DRIVER_OFFLINE")) {
-    return new Error("Bạn đang ở trạng thái Nghỉ. Hãy bật Sẵn sàng để nhận cuốc.");
+    return new Error(
+      "Bạn đang ở trạng thái Nghỉ. Hãy bật Sẵn sàng để nhận cuốc."
+    );
   }
   if (message.includes("DRIVER_BUSY")) {
     return new Error(
-      "Bạn đang thực hiện một chuyến khác. Hãy hoàn thành chuyến hiện tại trước."
+      "Bạn đang thực hiện một cuốc lái hộ khác. Hãy hoàn thành chuyến hiện tại trước."
     );
   }
   if (message.includes("DRIVER_HAS_ACTIVE_RIDE")) {
-    return new Error("Không thể tắt trạng thái khi đang đi đón hoặc chở khách.");
+    return new Error(
+      "Không thể tắt trạng thái khi đang đến nhận xe hoặc đang lái hộ xe khách."
+    );
   }
   if (message.includes("INVALID_TRANSITION")) {
     return new Error("Bước chuyển trạng thái không hợp lệ.");
@@ -252,7 +280,9 @@ export class SupabaseRepository implements BookingRepository {
       .single();
 
     if (error || !data) {
-      throw new Error("Không tìm thấy hồ sơ tài khoản. Vui lòng liên hệ quản trị.");
+      throw new Error(
+        "Không tìm thấy hồ sơ tài khoản. Vui lòng liên hệ quản trị."
+      );
     }
     const profile = mapProfile(data as DbProfile);
     if (!profile.isActive) {
@@ -363,6 +393,14 @@ export class SupabaseRepository implements BookingRepository {
       query = query.eq("vehicle_type", filters.vehicleType);
     }
 
+    if (filters.transmission && filters.transmission !== "ALL") {
+      query = query.eq("transmission", filters.transmission);
+    }
+
+    if (filters.serviceType && filters.serviceType !== "ALL") {
+      query = query.eq("service_type", filters.serviceType);
+    }
+
     if (filters.dateFrom) {
       query = query.gte("created_at", filters.dateFrom);
     }
@@ -383,8 +421,10 @@ export class SupabaseRepository implements BookingRepository {
           r.customerPhone.toLowerCase().includes(q) ||
           r.pickupAddress.toLowerCase().includes(q) ||
           r.dropoffAddress.toLowerCase().includes(q) ||
+          (r.customerLicensePlate?.toLowerCase().includes(q) ?? false) ||
+          (r.customerVehicleModel?.toLowerCase().includes(q) ?? false) ||
           (r.driver?.fullName.toLowerCase().includes(q) ?? false) ||
-          (r.driver?.licensePlate?.toLowerCase().includes(q) ?? false)
+          (r.driver?.homeArea?.toLowerCase().includes(q) ?? false)
       );
     }
 
@@ -417,8 +457,13 @@ export class SupabaseRepository implements BookingRepository {
       p_is_scheduled: input.isScheduled,
       p_scheduled_at: input.isScheduled ? input.scheduledAt ?? null : null,
       p_dispatch_mode: input.dispatchMode,
-      p_driver_id: input.dispatchMode === "DIRECT" ? input.driverId ?? null : null,
-      p_route_preset_id: input.routePresetId ?? null
+      p_driver_id:
+        input.dispatchMode === "DIRECT" ? input.driverId ?? null : null,
+      p_route_preset_id: input.routePresetId ?? null,
+      p_service_type: input.serviceType,
+      p_transmission: input.transmission,
+      p_customer_vehicle_model: input.customerVehicleModel ?? null,
+      p_customer_license_plate: input.customerLicensePlate ?? null
     });
 
     if (error) throw translateSupabaseError(error.message);
@@ -438,7 +483,11 @@ export class SupabaseRepository implements BookingRepository {
       p_payment_method: input.paymentMethod ?? null,
       p_is_scheduled: input.isScheduled ?? null,
       p_scheduled_at: input.scheduledAt ?? null,
-      p_route_preset_id: input.routePresetId ?? null
+      p_route_preset_id: input.routePresetId ?? null,
+      p_service_type: input.serviceType ?? null,
+      p_transmission: input.transmission ?? null,
+      p_customer_vehicle_model: input.customerVehicleModel ?? null,
+      p_customer_license_plate: input.customerLicensePlate ?? null
     });
     if (error) throw translateSupabaseError(error.message);
     return this.getRideById(id);
@@ -471,12 +520,14 @@ export class SupabaseRepository implements BookingRepository {
   async advanceRideStatus(
     id: string,
     nextStatus: RideStatus,
-    driverNote?: string | null
+    driverNote?: string | null,
+    vehicleConditionNote?: string | null
   ): Promise<Ride> {
     const { error } = await this.client.rpc("advance_ride_status", {
       p_ride_id: id,
       p_next_status: nextStatus,
-      p_driver_note: driverNote ?? null
+      p_driver_note: driverNote ?? null,
+      p_vehicle_condition_note: vehicleConditionNote ?? null
     });
     if (error) throw translateSupabaseError(error.message);
     return this.getRideById(id);
@@ -520,7 +571,9 @@ export class SupabaseRepository implements BookingRepository {
     });
     const payload = await res.json().catch(() => ({}));
     if (!res.ok) {
-      throw new Error(payload.error || "Không thể xử lý yêu cầu quản lý tài xế.");
+      throw new Error(
+        payload.error || "Không thể xử lý yêu cầu quản lý tài xế."
+      );
     }
     return payload as T;
   }
@@ -569,9 +622,11 @@ export class SupabaseRepository implements BookingRepository {
       .from("route_presets")
       .insert({
         name: input.name,
+        service_type: input.serviceType,
         pickup_default: input.pickupDefault,
         dropoff_default: input.dropoffDefault,
         vehicle_type: input.vehicleType,
+        transmission: input.transmission,
         default_fare: input.defaultFare,
         is_active: input.isActive ?? true
       })
@@ -587,12 +642,16 @@ export class SupabaseRepository implements BookingRepository {
   ): Promise<RoutePreset> {
     const updates: Record<string, unknown> = {};
     if (input.name !== undefined) updates.name = input.name;
+    if (input.serviceType !== undefined)
+      updates.service_type = input.serviceType;
     if (input.pickupDefault !== undefined)
       updates.pickup_default = input.pickupDefault;
     if (input.dropoffDefault !== undefined)
       updates.dropoff_default = input.dropoffDefault;
     if (input.vehicleType !== undefined)
       updates.vehicle_type = input.vehicleType;
+    if (input.transmission !== undefined)
+      updates.transmission = input.transmission;
     if (input.defaultFare !== undefined)
       updates.default_fare = input.defaultFare;
     if (input.isActive !== undefined) updates.is_active = input.isActive;

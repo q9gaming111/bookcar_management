@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
 import http, { type IncomingMessage, type ServerResponse } from "node:http";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   ACTIVE_EXECUTION_STATUSES,
   canDriverClaimRide,
   canDriverGoOffline,
+  canDriverOperateVehicle,
   canDriverReleaseRide,
   canDriverStartPickup,
   canTransitionRideStatus,
@@ -56,9 +58,10 @@ function createInitialStore(): DemoStore {
       fullName: "Nguyễn Minh Điều Phối",
       role: "ADMIN",
       isActive: true,
-      vehicleType: null,
-      vehicleModel: null,
-      licensePlate: null,
+      licenseClass: null,
+      licenseNumber: null,
+      experienceYears: null,
+      homeArea: null,
       driverStatus: "OFFLINE",
       createdAt: iso(now - 30 * 24 * hour),
       updatedAt: iso(now - hour)
@@ -70,9 +73,10 @@ function createInitialStore(): DemoStore {
       fullName: "Trần Văn Hùng",
       role: "DRIVER",
       isActive: true,
-      vehicleType: "SEDAN_4",
-      vehicleModel: "Toyota Vios 2023",
-      licensePlate: "51K-123.45",
+      licenseClass: "B2",
+      licenseNumber: "790192004512",
+      experienceYears: 6,
+      homeArea: "Quận 1, Bình Thạnh",
       driverStatus: "AVAILABLE",
       createdAt: iso(now - 25 * 24 * hour),
       updatedAt: iso(now - hour)
@@ -84,9 +88,10 @@ function createInitialStore(): DemoStore {
       fullName: "Lê Quốc Bảo",
       role: "DRIVER",
       isActive: true,
-      vehicleType: "SUV_7",
-      vehicleModel: "Mitsubishi Xpander",
-      licensePlate: "51G-678.90",
+      licenseClass: "B1",
+      licenseNumber: "790195008821",
+      experienceYears: 4,
+      homeArea: "Quận 7, Nhà Bè",
       driverStatus: "ON_TRIP",
       createdAt: iso(now - 20 * 24 * hour),
       updatedAt: iso(now - 10 * min)
@@ -98,9 +103,10 @@ function createInitialStore(): DemoStore {
       fullName: "Phạm Hoàng Nam",
       role: "DRIVER",
       isActive: true,
-      vehicleType: "VAN_16",
-      vehicleModel: "Ford Transit",
-      licensePlate: "51B-456.78",
+      licenseClass: "D",
+      licenseNumber: "790188001199",
+      experienceYears: 10,
+      homeArea: "Tân Bình, Gò Vấp",
       driverStatus: "OFFLINE",
       createdAt: iso(now - 15 * 24 * hour),
       updatedAt: iso(now - 2 * hour)
@@ -110,10 +116,12 @@ function createInitialStore(): DemoStore {
   const routes: RoutePreset[] = [
     {
       id: "rt-1",
-      name: "Nội thành Q1 → Sân bay TSN (4 chỗ)",
-      pickupDefault: "Trung tâm Quận 1, TP.HCM",
-      dropoffDefault: "Sân bay Tân Sơn Nhất (Ga Quốc nội)",
+      name: "Lái hộ sau tiệc nội thành (dưới 10km • AT)",
+      serviceType: "AFTER_PARTY",
+      pickupDefault: "Nhà hàng / Quán ăn khu vực Quận 1, Quận 3",
+      dropoffDefault: "Nhà riêng khách hàng (nội thành TP.HCM)",
       vehicleType: "SEDAN_4",
+      transmission: "AUTOMATIC",
       defaultFare: 250000,
       isActive: true,
       createdAt: iso(now - 10 * 24 * hour),
@@ -121,44 +129,65 @@ function createInitialStore(): DemoStore {
     },
     {
       id: "rt-2",
-      name: "Nội thành Q1 → Sân bay TSN (7 chỗ)",
-      pickupDefault: "Trung tâm Quận 1, TP.HCM",
-      dropoffDefault: "Sân bay Tân Sơn Nhất (Ga Quốc tế)",
+      name: "Lái hộ sau tiệc liên quận (10–20km • AT)",
+      serviceType: "AFTER_PARTY",
+      pickupDefault: "Khu vực Quận 1 / Bình Thạnh / Thảo Điền",
+      dropoffDefault: "Quận 7 / Thủ Đức / Nhà Bè",
       vehicleType: "SUV_7",
-      defaultFare: 320000,
+      transmission: "AUTOMATIC",
+      defaultFare: 350000,
       isActive: true,
       createdAt: iso(now - 10 * 24 * hour),
       updatedAt: iso(now - 10 * 24 * hour)
     },
     {
       id: "rt-3",
-      name: "Sân bay TSN → Trung tâm Quận 1",
-      pickupDefault: "Cột 10, Ga đến Quốc nội - Sân bay TSN",
-      dropoffDefault: "Trung tâm Quận 1, TP.HCM",
+      name: "Lái hộ ra Sân bay TSN + Đưa xe về nhà",
+      serviceType: "CITY_TRIP",
+      pickupDefault: "Nhà riêng khách hàng (nội thành TP.HCM)",
+      dropoffDefault: "Sân bay TSN → Đưa xe về lại nhà khách",
       vehicleType: "SEDAN_4",
-      defaultFare: 280000,
+      transmission: "AUTOMATIC",
+      defaultFare: 320000,
       isActive: true,
       createdAt: iso(now - 10 * 24 * hour),
       updatedAt: iso(now - 10 * 24 * hour)
     },
     {
       id: "rt-4",
-      name: "TP.HCM → Vũng Tàu 1 chiều (7 chỗ)",
+      name: "Lái hộ đi Vũng Tàu 1 chiều (xe khách số sàn)",
+      serviceType: "LONG_DISTANCE",
       pickupDefault: "TP. Hồ Chí Minh",
       dropoffDefault: "Bãi Sau, TP. Vũng Tàu",
       vehicleType: "SUV_7",
-      defaultFare: 1200000,
+      transmission: "MANUAL",
+      defaultFare: 850000,
       isActive: true,
       createdAt: iso(now - 10 * 24 * hour),
       updatedAt: iso(now - 10 * 24 * hour)
     },
     {
       id: "rt-5",
-      name: "TP.HCM → Bình Dương / Biên Hòa (4 chỗ)",
+      name: "Lái hộ đi Bình Dương / Biên Hòa (trong ngày)",
+      serviceType: "LONG_DISTANCE",
       pickupDefault: "TP. Hồ Chí Minh",
       dropoffDefault: "TP. Thủ Dầu Một, Bình Dương",
       vehicleType: "SEDAN_4",
+      transmission: "AUTOMATIC",
       defaultFare: 450000,
+      isActive: true,
+      createdAt: iso(now - 10 * 24 * hour),
+      updatedAt: iso(now - 10 * 24 * hour)
+    },
+    {
+      id: "rt-6",
+      name: "Giao nhận xe đi bảo dưỡng / đăng kiểm hộ",
+      serviceType: "CAR_DELIVERY",
+      pickupDefault: "Nhà / Văn phòng khách hàng",
+      dropoffDefault: "Hãng xe / Trung tâm bảo dưỡng nội thành",
+      vehicleType: "SEDAN_4",
+      transmission: "AUTOMATIC",
+      defaultFare: 220000,
       isActive: true,
       createdAt: iso(now - 10 * 24 * hour),
       updatedAt: iso(now - 10 * 24 * hour)
@@ -172,15 +201,19 @@ function createInitialStore(): DemoStore {
       code: `BC-${dayKey}-001`,
       status: "OPEN",
       dispatchMode: "POOL",
+      serviceType: "AFTER_PARTY",
       isScheduled: false,
       scheduledAt: null,
-      customerName: "Chị Lan Anh",
+      customerName: "Anh Hoàng Minh",
       customerPhone: "0912345678",
-      pickupAddress: "25 Nguyễn Huệ, Phường Bến Nghé, Quận 1",
-      dropoffAddress: "Sân bay Tân Sơn Nhất (Ga Quốc nội)",
-      note: "Khách mang 2 vali lớn, đón trước sảnh chính",
+      pickupAddress: "Nhà hàng Hải Sản Phố, 25 Nguyễn Huệ, Quận 1",
+      dropoffAddress: "Chung cư Masteri Thảo Điền, TP. Thủ Đức",
+      note: "Khách đã uống rượu bia, xe đang đậu bãi hầm B1, cần lái êm về tận hầm nhà",
       vehicleType: "SEDAN_4",
-      fareAmount: 250000,
+      transmission: "AUTOMATIC",
+      customerVehicleModel: "Mercedes C300 (Trắng)",
+      customerLicensePlate: "51K-888.68",
+      fareAmount: 280000,
       paymentMethod: "CASH",
       routePresetId: "rt-1",
       createdBy: "usr-admin-1",
@@ -191,6 +224,7 @@ function createInitialStore(): DemoStore {
       completedAt: null,
       cancelledAt: null,
       cancelReason: null,
+      vehicleConditionNote: null,
       driverNote: null,
       createdAt: iso(now - 8 * min),
       updatedAt: iso(now - 8 * min)
@@ -200,15 +234,19 @@ function createInitialStore(): DemoStore {
       code: `BC-${dayKey}-002`,
       status: "OPEN",
       dispatchMode: "POOL",
+      serviceType: "LONG_DISTANCE",
       isScheduled: true,
       scheduledAt: iso(now + 4 * hour),
       customerName: "Anh Minh Quân",
       customerPhone: "0938112233",
       pickupAddress: "Vinhomes Central Park, Bình Thạnh",
       dropoffAddress: "Bãi Sau, TP. Vũng Tàu",
-      note: "Gia đình 5 người, có trẻ nhỏ",
+      note: "Xe khách số sàn, gia đình 5 người đi nghỉ cuối tuần (yêu cầu bằng B2+)",
       vehicleType: "SUV_7",
-      fareAmount: 1200000,
+      transmission: "MANUAL",
+      customerVehicleModel: "Toyota Fortuner (Đen)",
+      customerLicensePlate: "51G-456.78",
+      fareAmount: 850000,
       paymentMethod: "BANK_TRANSFER",
       routePresetId: "rt-4",
       createdBy: "usr-admin-1",
@@ -219,6 +257,7 @@ function createInitialStore(): DemoStore {
       completedAt: null,
       cancelledAt: null,
       cancelReason: null,
+      vehicleConditionNote: null,
       driverNote: null,
       createdAt: iso(now - 20 * min),
       updatedAt: iso(now - 20 * min)
@@ -228,15 +267,19 @@ function createInitialStore(): DemoStore {
       code: `BC-${dayKey}-003`,
       status: "ASSIGNED",
       dispatchMode: "DIRECT",
+      serviceType: "CITY_TRIP",
       isScheduled: true,
       scheduledAt: iso(now + 2 * hour),
-      customerName: "Cô Bích Thủy",
+      customerName: "Chị Bích Thủy",
       customerPhone: "0908776655",
-      pickupAddress: "Cột 10, Ga đến Quốc nội - Sân bay TSN",
-      dropoffAddress: "Khách sạn Rex, 141 Nguyễn Huệ, Quận 1",
-      note: "Chuyến bay VN241, cầm bảng tên Ms. Thuy",
+      pickupAddress: "141 Nguyễn Huệ, Quận 1",
+      dropoffAddress: "Sân bay TSN → Đưa xe về nhà tại Phú Mỹ Hưng, Q7",
+      note: "Đưa khách ra ga Quốc nội rồi lái xe khách về đậu tại hầm B2 tòa nhà",
       vehicleType: "SEDAN_4",
-      fareAmount: 280000,
+      transmission: "AUTOMATIC",
+      customerVehicleModel: "Mazda CX-5 (Đỏ)",
+      customerLicensePlate: "51H-224.68",
+      fareAmount: 350000,
       paymentMethod: "COMPANY_ACCOUNT",
       routePresetId: "rt-3",
       createdBy: "usr-admin-1",
@@ -247,6 +290,7 @@ function createInitialStore(): DemoStore {
       completedAt: null,
       cancelledAt: null,
       cancelReason: null,
+      vehicleConditionNote: null,
       driverNote: null,
       createdAt: iso(now - 30 * min),
       updatedAt: iso(now - 25 * min)
@@ -256,17 +300,21 @@ function createInitialStore(): DemoStore {
       code: `BC-${dayKey}-004`,
       status: "IN_PROGRESS",
       dispatchMode: "DIRECT",
+      serviceType: "AFTER_PARTY",
       isScheduled: false,
       scheduledAt: null,
       customerName: "Anh Quốc Khánh",
       customerPhone: "0977889900",
       pickupAddress: "Bitexco Financial Tower, Quận 1",
-      dropoffAddress: "KCN VSIP 1, Thuận An, Bình Dương",
-      note: "Khách doanh nghiệp, cần biên lai",
+      dropoffAddress: "Khu dân cư Him Lam, Quận 7",
+      note: "Khách đi tiếp khách đối tác, cần hóa đơn công ty",
       vehicleType: "SUV_7",
-      fareAmount: 550000,
+      transmission: "AUTOMATIC",
+      customerVehicleModel: "VinFast VF8 (Xám)",
+      customerLicensePlate: "51K-701.29",
+      fareAmount: 320000,
       paymentMethod: "COMPANY_ACCOUNT",
-      routePresetId: null,
+      routePresetId: "rt-2",
       createdBy: "usr-admin-1",
       driverId: "usr-driver-2",
       assignedAt: iso(now - 50 * min),
@@ -275,6 +323,7 @@ function createInitialStore(): DemoStore {
       completedAt: null,
       cancelledAt: null,
       cancelReason: null,
+      vehicleConditionNote: "Xe nguyên vẹn, pin 78%, đã chụp ảnh 4 góc xe trước khi chạy",
       driverNote: null,
       createdAt: iso(now - 55 * min),
       updatedAt: iso(now - 25 * min)
@@ -284,17 +333,21 @@ function createInitialStore(): DemoStore {
       code: `BC-${dayKey}-005`,
       status: "COMPLETED",
       dispatchMode: "POOL",
+      serviceType: "CAR_DELIVERY",
       isScheduled: false,
       scheduledAt: null,
       customerName: "Chị Thu Hà",
       customerPhone: "0918998877",
       pickupAddress: "180 Pasteur, Quận 3",
-      dropoffAddress: "Sân bay Tân Sơn Nhất",
-      note: null,
+      dropoffAddress: "Toyota Hiroshima Tân Cảng, Bình Thạnh",
+      note: "Giao xe đi bảo dưỡng định kỳ mốc 20.000km, chìa khóa gửi lễ tân",
       vehicleType: "SEDAN_4",
-      fareAmount: 250000,
+      transmission: "AUTOMATIC",
+      customerVehicleModel: "Toyota Camry (Đen)",
+      customerLicensePlate: "51G-909.15",
+      fareAmount: 220000,
       paymentMethod: "CASH",
-      routePresetId: "rt-1",
+      routePresetId: "rt-6",
       createdBy: "usr-admin-1",
       driverId: "usr-driver-1",
       assignedAt: iso(now - 3 * hour),
@@ -303,7 +356,8 @@ function createInitialStore(): DemoStore {
       completedAt: iso(now - 2 * hour),
       cancelledAt: null,
       cancelReason: null,
-      driverNote: "Khách đã thanh toán đủ tiền mặt",
+      vehicleConditionNote: "Xe không trầy xước, đã nhận chìa khóa và sổ bảo dưỡng",
+      driverNote: "Đã bàn giao xe cho cố vấn dịch vụ hãng và thu đủ tiền mặt",
       createdAt: iso(now - 3.1 * hour),
       updatedAt: iso(now - 2 * hour)
     },
@@ -312,6 +366,7 @@ function createInitialStore(): DemoStore {
       code: `BC-${dayKey}-006`,
       status: "COMPLETED",
       dispatchMode: "DIRECT",
+      serviceType: "LONG_DISTANCE",
       isScheduled: false,
       scheduledAt: null,
       customerName: "Anh Đức Mạnh",
@@ -320,6 +375,9 @@ function createInitialStore(): DemoStore {
       dropoffAddress: "TP. Thủ Dầu Một, Bình Dương",
       note: null,
       vehicleType: "SEDAN_4",
+      transmission: "AUTOMATIC",
+      customerVehicleModel: "Honda CR-V (Trắng)",
+      customerLicensePlate: "51K-345.12",
       fareAmount: 450000,
       paymentMethod: "BANK_TRANSFER",
       routePresetId: "rt-5",
@@ -331,7 +389,8 @@ function createInitialStore(): DemoStore {
       completedAt: iso(now - 3.5 * hour),
       cancelledAt: null,
       cancelReason: null,
-      driverNote: "Khách chuyển khoản công ty",
+      vehicleConditionNote: "Xe nguyên vẹn, đã kiểm tra giấy tờ xe",
+      driverNote: "Đã bàn giao xe tận nhà, khách chuyển khoản công ty",
       createdAt: iso(now - 5.1 * hour),
       updatedAt: iso(now - 3.5 * hour)
     },
@@ -340,15 +399,19 @@ function createInitialStore(): DemoStore {
       code: `BC-${dayKey}-007`,
       status: "CANCELLED",
       dispatchMode: "POOL",
+      serviceType: "AFTER_PARTY",
       isScheduled: false,
       scheduledAt: null,
       customerName: "Anh Tuấn Kiệt",
       customerPhone: "0945667788",
       pickupAddress: "Crescent Mall, Quận 7",
-      dropoffAddress: "Sân bay Tân Sơn Nhất",
+      dropoffAddress: "Chung cư Sunrise City, Quận 7",
       note: null,
       vehicleType: "SEDAN_4",
-      fareAmount: 320000,
+      transmission: "AUTOMATIC",
+      customerVehicleModel: "Hyundai Santa Fe (Bạc)",
+      customerLicensePlate: "51H-612.90",
+      fareAmount: 250000,
       paymentMethod: "CASH",
       routePresetId: null,
       createdBy: "usr-admin-1",
@@ -358,7 +421,8 @@ function createInitialStore(): DemoStore {
       startedAt: null,
       completedAt: null,
       cancelledAt: iso(now - 1.5 * hour),
-      cancelReason: "Khách hoãn chuyến bay sang ngày mai",
+      cancelReason: "Người nhà khách đã tới lái xe về hộ",
+      vehicleConditionNote: null,
       driverNote: null,
       createdAt: iso(now - 2 * hour),
       updatedAt: iso(now - 1.5 * hour)
@@ -373,7 +437,7 @@ function createInitialStore(): DemoStore {
       action: "CREATED",
       fromStatus: null,
       toStatus: "OPEN",
-      note: "Tạo cuốc và đẩy lên sàn chung",
+      note: "Tạo cuốc lái hộ sau tiệc và đẩy lên sàn chung",
       createdAt: iso(now - 8 * min)
     },
     {
@@ -383,7 +447,7 @@ function createInitialStore(): DemoStore {
       action: "CREATED",
       fromStatus: null,
       toStatus: "OPEN",
-      note: "Tạo cuốc đặt trước và đẩy lên sàn chung",
+      note: "Tạo cuốc lái hộ đặt trước (xe số sàn) và đẩy lên sàn chung",
       createdAt: iso(now - 20 * min)
     },
     {
@@ -413,7 +477,7 @@ function createInitialStore(): DemoStore {
       action: "STATUS_CHANGED",
       fromStatus: "ASSIGNED",
       toStatus: "EN_ROUTE_PICKUP",
-      note: "Tài xế bắt đầu đi đón khách",
+      note: "Tài xế bắt đầu di chuyển đến điểm nhận xe khách",
       createdAt: iso(now - 42 * min)
     },
     {
@@ -423,7 +487,7 @@ function createInitialStore(): DemoStore {
       action: "STATUS_CHANGED",
       fromStatus: "EN_ROUTE_PICKUP",
       toStatus: "IN_PROGRESS",
-      note: "Đã đón khách, bắt đầu hành trình",
+      note: "Xe nguyên vẹn, pin 78%, đã chụp ảnh 4 góc xe trước khi chạy",
       createdAt: iso(now - 25 * min)
     },
     {
@@ -433,7 +497,7 @@ function createInitialStore(): DemoStore {
       action: "STATUS_CHANGED",
       fromStatus: "IN_PROGRESS",
       toStatus: "COMPLETED",
-      note: "Khách đã thanh toán đủ tiền mặt",
+      note: "Đã bàn giao xe cho cố vấn dịch vụ hãng và thu đủ tiền mặt",
       createdAt: iso(now - 2 * hour)
     },
     {
@@ -443,7 +507,7 @@ function createInitialStore(): DemoStore {
       action: "CANCELLED",
       fromStatus: "OPEN",
       toStatus: "CANCELLED",
-      note: "Lý do hủy: Khách hoãn chuyến bay sang ngày mai",
+      note: "Lý do hủy: Người nhà khách đã tới lái xe về hộ",
       createdAt: iso(now - 1.5 * hour)
     }
   ];
@@ -727,6 +791,8 @@ export function createDemoServer() {
         const scheduled = url.searchParams.get("scheduled");
         const driverId = url.searchParams.get("driverId");
         const vehicleType = url.searchParams.get("vehicleType");
+        const transmission = url.searchParams.get("transmission");
+        const serviceType = url.searchParams.get("serviceType");
         const search = url.searchParams.get("search")?.trim().toLowerCase();
         const dateFrom = url.searchParams.get("dateFrom");
         const dateTo = url.searchParams.get("dateTo");
@@ -764,6 +830,12 @@ export function createDemoServer() {
         if (vehicleType && vehicleType !== "ALL") {
           list = list.filter((r) => r.vehicleType === vehicleType);
         }
+        if (transmission && transmission !== "ALL") {
+          list = list.filter((r) => r.transmission === transmission);
+        }
+        if (serviceType && serviceType !== "ALL") {
+          list = list.filter((r) => r.serviceType === serviceType);
+        }
         if (dateFrom) {
           const fromTs = new Date(dateFrom).getTime();
           list = list.filter((r) => new Date(r.createdAt).getTime() >= fromTs);
@@ -788,8 +860,10 @@ export function createDemoServer() {
               r.customerPhone.toLowerCase().includes(search) ||
               r.pickupAddress.toLowerCase().includes(search) ||
               r.dropoffAddress.toLowerCase().includes(search) ||
+              (r.customerLicensePlate?.toLowerCase().includes(search) ?? false) ||
+              (r.customerVehicleModel?.toLowerCase().includes(search) ?? false) ||
               (r.driver?.fullName.toLowerCase().includes(search) ?? false) ||
-              (r.driver?.licensePlate?.toLowerCase().includes(search) ?? false)
+              (r.driver?.homeArea?.toLowerCase().includes(search) ?? false)
           );
         }
 
@@ -823,6 +897,18 @@ export function createDemoServer() {
             sendJson(res, 404, { error: "Không tìm thấy tài xế được chọn." });
             return;
           }
+          const licenseCheck = canDriverOperateVehicle(
+            target.licenseClass,
+            d.vehicleType,
+            d.transmission
+          );
+          if (!licenseCheck.ok) {
+            sendJson(res, 400, {
+              error: licenseCheck.message,
+              code: licenseCheck.code
+            });
+            return;
+          }
           driverId = target.id;
           status = "ASSIGNED";
           assignedAt = new Date().toISOString();
@@ -837,6 +923,7 @@ export function createDemoServer() {
           code,
           status,
           dispatchMode: d.dispatchMode,
+          serviceType: d.serviceType,
           isScheduled: d.isScheduled,
           scheduledAt: d.isScheduled ? d.scheduledAt ?? null : null,
           customerName: d.customerName,
@@ -845,6 +932,9 @@ export function createDemoServer() {
           dropoffAddress: d.dropoffAddress,
           note: d.note?.trim() || null,
           vehicleType: d.vehicleType,
+          transmission: d.transmission,
+          customerVehicleModel: d.customerVehicleModel ?? null,
+          customerLicensePlate: d.customerLicensePlate ?? null,
           fareAmount: d.fareAmount,
           paymentMethod: d.paymentMethod,
           routePresetId: d.routePresetId || null,
@@ -856,6 +946,7 @@ export function createDemoServer() {
           completedAt: null,
           cancelledAt: null,
           cancelReason: null,
+          vehicleConditionNote: null,
           driverNote: null,
           createdAt: nowIso,
           updatedAt: nowIso
@@ -933,12 +1024,39 @@ export function createDemoServer() {
             return;
           }
           const patch = parsed.data;
+          const nextVehicleType = patch.vehicleType ?? ride.vehicleType;
+          const nextTransmission = patch.transmission ?? ride.transmission;
+          if (ride.driverId) {
+            const assignedDriver = store.users.find((u) => u.id === ride.driverId);
+            if (assignedDriver) {
+              const licenseCheck = canDriverOperateVehicle(
+                assignedDriver.licenseClass,
+                nextVehicleType,
+                nextTransmission
+              );
+              if (!licenseCheck.ok) {
+                sendJson(res, 400, {
+                  error: licenseCheck.message,
+                  code: licenseCheck.code
+                });
+                return;
+              }
+            }
+          }
+          if (patch.serviceType !== undefined) ride.serviceType = patch.serviceType;
           if (patch.customerName !== undefined) ride.customerName = patch.customerName;
           if (patch.customerPhone !== undefined) ride.customerPhone = patch.customerPhone;
           if (patch.pickupAddress !== undefined) ride.pickupAddress = patch.pickupAddress;
           if (patch.dropoffAddress !== undefined) ride.dropoffAddress = patch.dropoffAddress;
           if (patch.note !== undefined) ride.note = patch.note?.trim() || null;
           if (patch.vehicleType !== undefined) ride.vehicleType = patch.vehicleType;
+          if (patch.transmission !== undefined) ride.transmission = patch.transmission;
+          if (patch.customerVehicleModel !== undefined) {
+            ride.customerVehicleModel = patch.customerVehicleModel;
+          }
+          if (patch.customerLicensePlate !== undefined) {
+            ride.customerLicensePlate = patch.customerLicensePlate;
+          }
           if (patch.fareAmount !== undefined) ride.fareAmount = patch.fareAmount;
           if (patch.paymentMethod !== undefined) ride.paymentMethod = patch.paymentMethod;
           if (patch.isScheduled !== undefined) {
@@ -1052,6 +1170,18 @@ export function createDemoServer() {
               sendJson(res, 404, { error: "Không tìm thấy tài xế hợp lệ." });
               return;
             }
+            const licenseCheck = canDriverOperateVehicle(
+              target.licenseClass,
+              ride.vehicleType,
+              ride.transmission
+            );
+            if (!licenseCheck.ok) {
+              sendJson(res, 400, {
+                error: licenseCheck.message,
+                code: licenseCheck.code
+              });
+              return;
+            }
             ride.driverId = target.id;
             ride.status = "ASSIGNED";
             ride.dispatchMode = "DIRECT";
@@ -1137,6 +1267,7 @@ export function createDemoServer() {
           const body = (await readJsonBody(req)) as {
             nextStatus?: RideStatus;
             driverNote?: string | null;
+            vehicleConditionNote?: string | null;
           };
           const nextStatus = body.nextStatus;
           if (!nextStatus || !canTransitionRideStatus(ride.status, nextStatus)) {
@@ -1160,6 +1291,12 @@ export function createDemoServer() {
           if (nextStatus === "EN_ROUTE_PICKUP") ride.enRouteAt = nowIso;
           if (nextStatus === "IN_PROGRESS") ride.startedAt = nowIso;
           if (nextStatus === "COMPLETED") ride.completedAt = nowIso;
+          if (
+            body.vehicleConditionNote !== undefined &&
+            body.vehicleConditionNote !== null
+          ) {
+            ride.vehicleConditionNote = body.vehicleConditionNote.trim() || null;
+          }
           if (body.driverNote !== undefined && body.driverNote !== null) {
             ride.driverNote = body.driverNote.trim() || null;
           }
@@ -1169,10 +1306,17 @@ export function createDemoServer() {
 
           const defaultNote =
             nextStatus === "EN_ROUTE_PICKUP"
-              ? "Tài xế bắt đầu đi đón khách"
+              ? "Tài xế bắt đầu di chuyển đến điểm nhận xe khách"
               : nextStatus === "IN_PROGRESS"
-                ? "Đã đón khách, bắt đầu hành trình"
-                : "Hoàn thành chuyến đi";
+                ? "Đã nhận xe khách và bắt đầu lái hộ"
+                : "Đã bàn giao xe khách và hoàn thành chuyến";
+
+          const eventNote =
+            nextStatus === "IN_PROGRESS"
+              ? body.vehicleConditionNote?.trim() ||
+                body.driverNote?.trim() ||
+                defaultNote
+              : body.driverNote?.trim() || defaultNote;
 
           addEvent(
             ride.id,
@@ -1180,7 +1324,7 @@ export function createDemoServer() {
             "STATUS_CHANGED",
             prevStatus,
             nextStatus,
-            body.driverNote?.trim() || defaultNote
+            eventNote
           );
           broadcast({
             type: "ride:changed",
@@ -1280,9 +1424,10 @@ export function createDemoServer() {
           fullName: d.fullName,
           role: "DRIVER",
           isActive: true,
-          vehicleType: d.vehicleType,
-          vehicleModel: d.vehicleModel,
-          licensePlate: d.licensePlate,
+          licenseClass: d.licenseClass,
+          licenseNumber: d.licenseNumber ?? null,
+          experienceYears: d.experienceYears ?? null,
+          homeArea: d.homeArea ?? null,
           driverStatus: "AVAILABLE",
           createdAt: nowIso,
           updatedAt: nowIso
@@ -1350,9 +1495,10 @@ export function createDemoServer() {
         }
         if (d.fullName !== undefined) target.fullName = d.fullName;
         if (d.phone !== undefined) target.phone = d.phone;
-        if (d.vehicleType !== undefined) target.vehicleType = d.vehicleType;
-        if (d.vehicleModel !== undefined) target.vehicleModel = d.vehicleModel;
-        if (d.licensePlate !== undefined) target.licensePlate = d.licensePlate;
+        if (d.licenseClass !== undefined) target.licenseClass = d.licenseClass;
+        if (d.licenseNumber !== undefined) target.licenseNumber = d.licenseNumber;
+        if (d.experienceYears !== undefined) target.experienceYears = d.experienceYears;
+        if (d.homeArea !== undefined) target.homeArea = d.homeArea;
         if (d.isActive !== undefined) target.isActive = d.isActive;
         if (d.newPassword !== undefined) target.password = d.newPassword;
         target.updatedAt = new Date().toISOString();
@@ -1391,9 +1537,11 @@ export function createDemoServer() {
         const created: RoutePreset = {
           id: `rt-${randomUUID().slice(0, 6)}`,
           name: parsed.data.name,
+          serviceType: parsed.data.serviceType,
           pickupDefault: parsed.data.pickupDefault,
           dropoffDefault: parsed.data.dropoffDefault,
           vehicleType: parsed.data.vehicleType,
+          transmission: parsed.data.transmission,
           defaultFare: parsed.data.defaultFare,
           isActive: parsed.data.isActive ?? true,
           createdAt: nowIso,
@@ -1463,8 +1611,13 @@ export function createDemoServer() {
   return server;
 }
 
+const currentFile = path.resolve(fileURLToPath(import.meta.url));
+const entryFile = process.argv[1] ? path.resolve(process.argv[1]) : "";
 const isMain =
-  process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1];
+  Boolean(entryFile) &&
+  (process.platform === "win32"
+    ? currentFile.toLowerCase() === entryFile.toLowerCase()
+    : currentFile === entryFile);
 
 if (isMain) {
   const port = Number(process.env.DEMO_PORT || 4000);

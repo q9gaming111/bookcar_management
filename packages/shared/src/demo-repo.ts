@@ -127,6 +127,8 @@ export class DemoHttpRepository implements BookingRepository {
     if (filters.scheduled) params.set("scheduled", filters.scheduled);
     if (filters.driverId) params.set("driverId", filters.driverId);
     if (filters.vehicleType) params.set("vehicleType", filters.vehicleType);
+    if (filters.transmission) params.set("transmission", filters.transmission);
+    if (filters.serviceType) params.set("serviceType", filters.serviceType);
     if (filters.search) params.set("search", filters.search);
     if (filters.dateFrom) params.set("dateFrom", filters.dateFrom);
     if (filters.dateTo) params.set("dateTo", filters.dateTo);
@@ -184,11 +186,16 @@ export class DemoHttpRepository implements BookingRepository {
   async advanceRideStatus(
     id: string,
     nextStatus: RideStatus,
-    driverNote?: string | null
+    driverNote?: string | null,
+    vehicleConditionNote?: string | null
   ): Promise<Ride> {
     const data = await this.request<{ ride: Ride }>(`/rides/${id}/status`, {
       method: "POST",
-      body: JSON.stringify({ nextStatus, driverNote: driverNote ?? null })
+      body: JSON.stringify({
+        nextStatus,
+        driverNote: driverNote ?? null,
+        vehicleConditionNote: vehicleConditionNote ?? null
+      })
     });
     return data.ride;
   }

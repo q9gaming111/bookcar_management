@@ -2,6 +2,16 @@ export type UserRole = "ADMIN" | "DISPATCHER" | "DRIVER";
 
 export type VehicleType = "SEDAN_4" | "SUV_7" | "VAN_16";
 
+export type TransmissionType = "AUTOMATIC" | "MANUAL";
+
+export type LicenseClass = "B1" | "B2" | "C" | "D";
+
+export type ServiceType =
+  | "AFTER_PARTY"
+  | "CITY_TRIP"
+  | "LONG_DISTANCE"
+  | "CAR_DELIVERY";
+
 export type DriverStatus = "AVAILABLE" | "ON_TRIP" | "OFFLINE";
 
 export type RideStatus =
@@ -31,9 +41,10 @@ export interface Profile {
   fullName: string;
   role: UserRole;
   isActive: boolean;
-  vehicleType: VehicleType | null;
-  vehicleModel: string | null;
-  licensePlate: string | null;
+  licenseClass: LicenseClass | null;
+  licenseNumber: string | null;
+  experienceYears: number | null;
+  homeArea: string | null;
   driverStatus: DriverStatus;
   createdAt: string;
   updatedAt: string;
@@ -42,9 +53,11 @@ export interface Profile {
 export interface RoutePreset {
   id: string;
   name: string;
+  serviceType: ServiceType;
   pickupDefault: string;
   dropoffDefault: string;
   vehicleType: VehicleType;
+  transmission: TransmissionType;
   defaultFare: number;
   isActive: boolean;
   createdAt: string;
@@ -68,6 +81,7 @@ export interface Ride {
   code: string;
   status: RideStatus;
   dispatchMode: DispatchMode;
+  serviceType: ServiceType;
   isScheduled: boolean;
   scheduledAt: string | null;
   customerName: string;
@@ -76,6 +90,9 @@ export interface Ride {
   dropoffAddress: string;
   note: string | null;
   vehicleType: VehicleType;
+  transmission: TransmissionType;
+  customerVehicleModel: string | null;
+  customerLicensePlate: string | null;
   fareAmount: number;
   paymentMethod: PaymentMethod;
   routePresetId: string | null;
@@ -87,6 +104,7 @@ export interface Ride {
   completedAt: string | null;
   cancelledAt: string | null;
   cancelReason: string | null;
+  vehicleConditionNote: string | null;
   driverNote: string | null;
   createdAt: string;
   updatedAt: string;
@@ -107,18 +125,24 @@ export interface RideFilters {
   scheduled?: "all" | "now" | "scheduled";
   driverId?: string;
   vehicleType?: VehicleType | "ALL";
+  transmission?: TransmissionType | "ALL";
+  serviceType?: ServiceType | "ALL";
   search?: string;
   dateFrom?: string;
   dateTo?: string;
 }
 
 export interface CreateRideInput {
+  serviceType: ServiceType;
   customerName: string;
   customerPhone: string;
   pickupAddress: string;
   dropoffAddress: string;
   note?: string | null;
   vehicleType: VehicleType;
+  transmission: TransmissionType;
+  customerVehicleModel?: string | null;
+  customerLicensePlate?: string | null;
   fareAmount: number;
   paymentMethod: PaymentMethod;
   isScheduled: boolean;
@@ -129,12 +153,16 @@ export interface CreateRideInput {
 }
 
 export interface UpdateRideInput {
+  serviceType?: ServiceType;
   customerName?: string;
   customerPhone?: string;
   pickupAddress?: string;
   dropoffAddress?: string;
   note?: string | null;
   vehicleType?: VehicleType;
+  transmission?: TransmissionType;
+  customerVehicleModel?: string | null;
+  customerLicensePlate?: string | null;
   fareAmount?: number;
   paymentMethod?: PaymentMethod;
   isScheduled?: boolean;
@@ -146,26 +174,30 @@ export interface CreateDriverInput {
   fullName: string;
   phone: string;
   password: string;
-  vehicleType: VehicleType;
-  vehicleModel: string;
-  licensePlate: string;
+  licenseClass: LicenseClass;
+  licenseNumber?: string | null;
+  experienceYears?: number | null;
+  homeArea?: string | null;
 }
 
 export interface UpdateDriverInput {
   fullName?: string;
   phone?: string;
-  vehicleType?: VehicleType;
-  vehicleModel?: string;
-  licensePlate?: string;
+  licenseClass?: LicenseClass;
+  licenseNumber?: string | null;
+  experienceYears?: number | null;
+  homeArea?: string | null;
   isActive?: boolean;
   newPassword?: string;
 }
 
 export interface RoutePresetInput {
   name: string;
+  serviceType: ServiceType;
   pickupDefault: string;
   dropoffDefault: string;
   vehicleType: VehicleType;
+  transmission: TransmissionType;
   defaultFare: number;
   isActive?: boolean;
 }

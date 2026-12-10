@@ -1,7 +1,16 @@
 import { useState, type FormEvent } from "react";
-import { Car, KeyRound, LogOut, Phone, ShieldCheck, User } from "lucide-react";
-import { VEHICLE_TYPE_META, changePasswordSchema } from "@bookcar/shared";
-import { DriverStatusBadge, useToast } from "@bookcar/ui";
+import {
+  Award,
+  IdCard,
+  KeyRound,
+  LogOut,
+  MapPin,
+  Phone,
+  ShieldCheck,
+  User
+} from "lucide-react";
+import { LICENSE_CLASS_META, changePasswordSchema } from "@bookcar/shared";
+import { DriverStatusBadge, LicenseClassBadge, useToast } from "@bookcar/ui";
 import { useAuth } from "../contexts/AuthContext";
 import { repo } from "../lib/repo";
 
@@ -14,6 +23,10 @@ export function ProfilePage() {
   const [saving, setSaving] = useState(false);
 
   if (!user) return null;
+
+  const licenseMeta = user.licenseClass
+    ? LICENSE_CLASS_META[user.licenseClass]
+    : null;
 
   const handleChangePassword = async (e: FormEvent) => {
     e.preventDefault();
@@ -47,7 +60,9 @@ export function ProfilePage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-base font-bold text-slate-900">Tài khoản tài xế</h1>
+      <h1 className="text-base font-bold text-slate-900">
+        Hồ sơ tài xế lái hộ
+      </h1>
 
       {/* Driver Info Card */}
       <div className="rounded-2xl border border-slate-200 bg-white p-4">
@@ -71,24 +86,46 @@ export function ProfilePage() {
 
         <div className="mt-4 grid grid-cols-2 gap-3 border-t border-slate-100 pt-4 text-xs">
           <div className="rounded-xl bg-slate-50 p-3">
-            <p className="text-slate-500">Biển số xe</p>
-            <p className="mt-1 font-mono text-sm font-bold text-slate-900">
-              {user.licensePlate || "—"}
+            <p className="text-slate-500">Hạng bằng lái</p>
+            <div className="mt-1.5 flex items-center gap-1.5">
+              {user.licenseClass ? (
+                <LicenseClassBadge licenseClass={user.licenseClass} />
+              ) : (
+                <span className="font-bold text-slate-900">—</span>
+              )}
+            </div>
+          </div>
+          <div className="rounded-xl bg-slate-50 p-3">
+            <p className="text-slate-500">Kinh nghiệm lái</p>
+            <p className="mt-1 flex items-center gap-1 text-sm font-bold text-slate-900">
+              <Award className="h-4 w-4 text-blue-600" />
+              {user.experienceYears != null
+                ? `${user.experienceYears} năm`
+                : "Chưa cập nhật"}
+            </p>
+          </div>
+          <div className="col-span-2 rounded-xl bg-blue-50/60 p-3">
+            <p className="text-slate-500">Phạm vi xe được phép lái hộ</p>
+            <p className="mt-1 text-xs font-bold text-blue-900">
+              {licenseMeta ? licenseMeta.capability : "Chưa cập nhật bằng lái"}
             </p>
           </div>
           <div className="rounded-xl bg-slate-50 p-3">
-            <p className="text-slate-500">Loại xe</p>
-            <p className="mt-1 flex items-center gap-1 text-sm font-bold text-slate-900">
-              <Car className="h-4 w-4 text-blue-600" />
-              {user.vehicleType
-                ? VEHICLE_TYPE_META[user.vehicleType].label
-                : "—"}
+            <p className="flex items-center gap-1 text-slate-500">
+              <IdCard className="h-3.5 w-3.5" />
+              Số GPLX
+            </p>
+            <p className="mt-1 font-mono text-xs font-bold text-slate-900">
+              {user.licenseNumber || "Chưa cập nhật"}
             </p>
           </div>
-          <div className="col-span-2 rounded-xl bg-slate-50 p-3">
-            <p className="text-slate-500">Dòng xe</p>
-            <p className="mt-1 text-sm font-semibold text-slate-900">
-              {user.vehicleModel || "Chưa cập nhật"}
+          <div className="rounded-xl bg-slate-50 p-3">
+            <p className="flex items-center gap-1 text-slate-500">
+              <MapPin className="h-3.5 w-3.5" />
+              Khu vực thường trực
+            </p>
+            <p className="mt-1 text-xs font-semibold text-slate-900">
+              {user.homeArea || "Chưa cập nhật"}
             </p>
           </div>
         </div>

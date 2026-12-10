@@ -4,7 +4,9 @@ import {
   type AdminSupabaseLike
 } from "../_handler";
 
-function makeMockClient(overrides: Partial<AdminSupabaseLike> = {}): AdminSupabaseLike {
+function makeMockClient(
+  overrides: Partial<AdminSupabaseLike> = {}
+): AdminSupabaseLike {
   return {
     auth: {
       getUser: vi.fn(async (token: string) => {
@@ -43,7 +45,7 @@ function makeMockClient(overrides: Partial<AdminSupabaseLike> = {}): AdminSupaba
   };
 }
 
-describe("Vercel API /api/admin/drivers handler", () => {
+describe("Vercel API /api/admin/drivers handler (designated driver)", () => {
   it("rejects missing or invalid bearer token with 401", async () => {
     const client = makeMockClient();
     const res1 = await handleAdminDriversRequest(
@@ -68,9 +70,9 @@ describe("Vercel API /api/admin/drivers handler", () => {
     expect(res.status).toBe(403);
   });
 
-  it("rejects invalid create payloads with 400", async () => {
+  it("rejects invalid create payloads & invalid licenseClass with 400", async () => {
     const client = makeMockClient();
-    const res = await handleAdminDriversRequest(
+    const res1 = await handleAdminDriversRequest(
       {
         method: "POST",
         authorization: "Bearer admin-token",
@@ -78,10 +80,25 @@ describe("Vercel API /api/admin/drivers handler", () => {
       },
       client
     );
-    expect(res.status).toBe(400);
+    expect(res1.status).toBe(400);
+
+    const res2 = await handleAdminDriversRequest(
+      {
+        method: "POST",
+        authorization: "Bearer admin-token",
+        body: {
+          fullName: "Nguyễn Văn Tài",
+          phone: "0909111222",
+          password: "password123",
+          licenseClass: "A2"
+        }
+      },
+      client
+    );
+    expect(res2.status).toBe(400);
   });
 
-  it("creates driver via Supabase admin API and inserts profile on POST", async () => {
+  it("creates designated driver via Supabase admin API and inserts license profile on POST", async () => {
     const client = makeMockClient();
     const res = await handleAdminDriversRequest(
       {
@@ -91,9 +108,10 @@ describe("Vercel API /api/admin/drivers handler", () => {
           fullName: "Nguyễn Văn Tài",
           phone: "+84 909 111 222",
           password: "password123",
-          vehicleType: "SUV_7",
-          vehicleModel: "Toyota Innova",
-          licensePlate: "51g-111.22"
+          licenseClass: "B2",
+          licenseNumber: "790192004512",
+          experienceYears: 5,
+          homeArea: "Quận 1, Bình Thạnh"
         }
       },
       client
@@ -108,11 +126,14 @@ describe("Vercel API /api/admin/drivers handler", () => {
     expect(res.body.driver).toMatchObject({
       phone: "0909111222",
       role: "DRIVER",
-      license_plate: "51G-111.22"
+      license_class: "B2",
+      license_number: "790192004512",
+      experience_years: 5,
+      home_area: "Quận 1, Bình Thạnh"
     });
   });
 
-  it("updates driver profile and resets password on PATCH", async () => {
+  it("updates driver license/area profile and resets password on PATCH", async () => {
     const client = makeMockClient();
     const res = await handleAdminDriversRequest(
       {
@@ -120,7 +141,9 @@ describe("Vercel API /api/admin/drivers handler", () => {
         authorization: "Bearer admin-token",
         body: {
           id: "driver-1",
-          vehicleModel: "Honda City",
+          licenseClass: "D",
+          experienceYears: 8,
+          homeArea: "Quận 7, Nhà Bè",
           isActive: false,
           newPassword: "newpassword99"
         }
@@ -133,7 +156,9 @@ describe("Vercel API /api/admin/drivers handler", () => {
       password: "newpassword99"
     });
     expect(client.updateDriverProfile).toHaveBeenCalledWith("driver-1", {
-      vehicle_model: "Honda City",
+      license_class: "D",
+      experience_years: 8,
+      home_area: "Quận 7, Nhà Bè",
       is_active: false
     });
   });
