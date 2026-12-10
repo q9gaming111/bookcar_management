@@ -265,7 +265,7 @@ const RIDE_DETAIL_SELECT = `
 `;
 
 export class SupabaseRepository implements BookingRepository {
-  readonly isDemoMode = false;
+  readonly isConfigured = true;
 
   constructor(
     private readonly client: SupabaseClient,

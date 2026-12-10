@@ -16,7 +16,7 @@ import type {
 } from "./types";
 
 export interface BookingRepository {
-  readonly isDemoMode: boolean;
+  readonly isConfigured: boolean;
 
   // Auth
   getSession(): Promise<AuthSession | null>;

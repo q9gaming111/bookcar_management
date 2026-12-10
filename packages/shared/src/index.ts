@@ -7,5 +7,4 @@ export * from "./state-machine";
 export * from "./repository";
 export * from "./supabase-client";
 export * from "./supabase-repo";
-export * from "./demo-repo";
 export * from "./create-repository";

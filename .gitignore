@@ -1,10 +1,47 @@
+# Dependencies & build outputs
 node_modules/
 dist/
 dev-dist/
+coverage/
+
+# Environment & secrets (keep *.example templates tracked)
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
+!**/.env.example
+.secrets/
+secrets/
+*.secret.*
+credentials.json
+*.credentials.json
+service-account*.json
+
+# Keys & certificates
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+
+# Supabase local & temporary state
+supabase/.branches
+supabase/.temp
+supabase/.env
+supabase/config.local.toml
+
+# Local databases & dumps
+*.db
+*.sqlite
+*.sqlite3
+*.dump
+*.bak
+
+# Platform & deployment local state
 .vercel/
+.netlify/
+
+# Logs & OS files
 *.log
 .DS_Store
-coverage/
+Thumbs.db

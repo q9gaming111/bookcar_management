@@ -1,21 +1,13 @@
 import { useState, type FormEvent } from "react";
-import { Car, Lock, Phone, Sparkles } from "lucide-react";
+import { AlertTriangle, Car, Lock, Phone } from "lucide-react";
 import { loginSchema } from "@bookcar/shared";
-
-export interface DemoAccountPreset {
-  label: string;
-  phone: string;
-  password: string;
-  sublabel?: string;
-}
 
 export interface LoginFormProps {
   portalTitle: string;
   portalSubtitle: string;
   portalBadge: string;
   accent?: "blue" | "indigo";
-  isDemoMode: boolean;
-  demoAccounts?: DemoAccountPreset[];
+  configWarning?: string | null;
   onSubmit: (phone: string, password: string) => Promise<void>;
 }
 
@@ -24,8 +16,7 @@ export function LoginForm({
   portalSubtitle,
   portalBadge,
   accent = "blue",
-  isDemoMode,
-  demoAccounts = [],
+  configWarning = null,
   onSubmit
 }: LoginFormProps) {
   const [phone, setPhone] = useState("");
@@ -89,6 +80,13 @@ export function LoginForm({
           className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
         >
           <div className="space-y-4">
+            {configWarning ? (
+              <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs font-medium text-amber-800">
+                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+                <span>{configWarning}</span>
+              </div>
+            ) : null}
+
             <div>
               <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                 Số điện thoại
@@ -98,7 +96,7 @@ export function LoginForm({
                 <input
                   type="tel"
                   autoComplete="tel"
-                  placeholder="0900000011"
+                  placeholder="Nhập số điện thoại"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   className="h-11 w-full rounded-xl border border-slate-300 pl-9 pr-3 text-sm text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500/20"
@@ -138,41 +136,6 @@ export function LoginForm({
             </button>
           </div>
         </form>
-
-        {isDemoMode && demoAccounts.length > 0 ? (
-          <div className="mt-4 rounded-2xl border border-amber-200 bg-amber-50/70 p-4">
-            <p className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-amber-900">
-              <Sparkles className="h-3.5 w-3.5 text-amber-600" />
-              Chế độ Demo cục bộ • Điền nhanh tài khoản
-            </p>
-            <div className="space-y-1.5">
-              {demoAccounts.map((acc) => (
-                <button
-                  key={acc.phone}
-                  type="button"
-                  onClick={() => {
-                    setPhone(acc.phone);
-                    setPassword(acc.password);
-                    setError(null);
-                  }}
-                  className="flex w-full items-center justify-between rounded-xl border border-amber-200/80 bg-white px-3 py-2 text-left text-xs hover:bg-amber-50"
-                >
-                  <div>
-                    <p className="font-semibold text-slate-900">{acc.label}</p>
-                    {acc.sublabel ? (
-                      <p className="text-[11px] text-slate-500">
-                        {acc.sublabel}
-                      </p>
-                    ) : null}
-                  </div>
-                  <span className="font-mono text-[11px] font-medium text-slate-600">
-                    {acc.phone}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : null}
       </div>
     </div>
   );

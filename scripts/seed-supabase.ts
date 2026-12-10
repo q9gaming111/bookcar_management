@@ -1,6 +1,15 @@
+import { existsSync } from "node:fs";
+import { resolve } from "node:path";
 import { createClient } from "@supabase/supabase-js";
 import { phoneToInternalEmail } from "../packages/shared/src/phone-auth";
 import type { LicenseClass, ServiceType, TransmissionType } from "../packages/shared/src/types";
+
+for (const envFile of [".env.local", ".env"]) {
+  const envPath = resolve(process.cwd(), envFile);
+  if (existsSync(envPath) && typeof process.loadEnvFile === "function") {
+    process.loadEnvFile(envPath);
+  }
+}
 
 const supabaseUrl =
   process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL || "";
@@ -8,7 +17,7 @@ const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || "";
 
 if (!supabaseUrl || !serviceRoleKey) {
   console.error(
-    "Thiếu VITE_SUPABASE_URL hoặc SUPABASE_SERVICE_ROLE_KEY trong môi trường (.env)."
+    "Thiếu VITE_SUPABASE_URL hoặc SUPABASE_SERVICE_ROLE_KEY trong môi trường (.env.local / .env)."
   );
   process.exit(1);
 }

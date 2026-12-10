@@ -7,8 +7,7 @@
     "apps/*"
   ],
   "scripts": {
-    "dev": "concurrently -n demo,driver,admin -c yellow,cyan,magenta \"npm run dev:demo\" \"npm run dev:driver\" \"npm run dev:admin\"",
-    "dev:demo": "tsx scripts/demo-server.ts",
+    "dev": "concurrently -n driver,admin -c cyan,magenta \"npm run dev:driver\" \"npm run dev:admin\"",
     "dev:driver": "npm run dev -w @bookcar/driver-app",
     "dev:admin": "npm run dev -w @bookcar/admin-app",
     "dev:landing": "npm run dev -w @bookcar/landing-page",
