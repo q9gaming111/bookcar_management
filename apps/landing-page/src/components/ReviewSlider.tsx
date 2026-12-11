@@ -7,7 +7,26 @@ export interface ReviewItem {
   quote: string;
 }
 
-const reviews: ReviewItem[] = [];
+const reviews: ReviewItem[] = [
+  {
+    service: "Lái hộ sau tiệc",
+    context: "Anh Minh Hoàng · Quận 1, TP.HCM",
+    quote:
+      "Tan tiệc ở Quận 1, tôi gọi Xeho247, chừng 15 phút là tài xế tới. Bạn ấy kiểm tra xe cùng tôi, chụp đủ bốn góc rồi mới nhận lái. Cả tôi lẫn xe đều về tới nhà an toàn."
+  },
+  {
+    service: "Lái hộ nội thành",
+    context: "Chị Thảo Vy · TP. Thủ Đức",
+    quote:
+      "Tôi đặt tài xế lái xe của mình đi gặp đối tác. Bên Xeho247 báo giá rõ ràng trước chuyến đi. Tài xế đến đúng giờ, nói chuyện lịch sự và rành đường TP.HCM nên tôi đến kịp buổi họp."
+  },
+  {
+    service: "Lái hộ đi tỉnh",
+    context: "Anh Quốc Bảo · Bình Thạnh, TP.HCM",
+    quote:
+      "Cuối tuần tôi có chuyến công tác ở Đồng Nai nên thuê tài xế lái hộ. Anh ấy lái xe số tự động rất thạo, đi êm cả chặng. Lúc trả xe, hai bên kiểm tra lại và ký biên bản bàn giao rõ ràng."
+  }
+];
 
 const rotationInterval = 4000;
 const offsets = [-1, 0, 1, 2];
@@ -22,16 +41,14 @@ export function ReviewSlider() {
   const [visibleCards, setVisibleCards] = useState(3);
 
   const hasReviews = reviews.length > 0;
-  const playing =
-    reviews.length > 1 && visible && !reducedMotion && !pointerInside && !focusInside;
-  const cards = !hasReviews
-    ? []
-    : reducedMotion
-      ? reviews
-      : offsets.map(
-          (offset) =>
-            reviews[(slide.index + offset + reviews.length) % reviews.length]
-        );
+  const isStatic = reducedMotion || reviews.length <= visibleCards;
+  const playing = !isStatic && visible && !pointerInside && !focusInside;
+  const cards = isStatic
+    ? reviews
+    : offsets.slice(0, visibleCards + 1).map(
+        (offset) =>
+          reviews[(slide.index + offset + reviews.length) % reviews.length]
+      );
 
   useEffect(() => {
     const element = viewport.current;
@@ -43,6 +60,9 @@ export function ReviewSlider() {
     const syncPreferences = () => {
       setVisibleCards(phone.matches ? 1 : tablet.matches ? 2 : 3);
       setReducedMotion(motion.matches);
+      setSlide((current) =>
+        current.started ? { ...current, started: false } : current
+      );
     };
     const queries = [tablet, phone, motion];
     syncPreferences();
@@ -71,7 +91,7 @@ export function ReviewSlider() {
       }));
     }, rotationInterval);
     return () => window.clearInterval(timer);
-  }, [playing]);
+  }, [playing, visibleCards]);
 
   return (
     <section id="reviews" aria-labelledby="reviews-title" className="section reviews">
@@ -89,25 +109,25 @@ export function ReviewSlider() {
             ref={viewport}
             role="group"
             aria-label="Nội dung đánh giá"
-            tabIndex={reducedMotion ? undefined : 0}
+            tabIndex={isStatic ? undefined : 0}
             onMouseEnter={() => setPointerInside(true)}
             onMouseLeave={() => setPointerInside(false)}
             onFocus={() => setFocusInside(true)}
             onBlur={() => setFocusInside(false)}
           >
             <ul
-              key={slide.index}
-              className={`reviews-track ${reducedMotion ? "reviews-static" : slide.started ? "slide-forward" : ""}`}
+              key={isStatic ? "static" : slide.index}
+              className={`reviews-track ${isStatic ? "reviews-static" : slide.started ? "slide-forward" : ""}`}
             >
               {cards.map((review, position) => (
                 <li
                   className="review-card"
                   key={`${review.context}-${position}`}
                   aria-hidden={
-                    !reducedMotion && (position === 0 || position > visibleCards)
+                    !isStatic && position === 0 ? true : undefined
                   }
                   data-entering={
-                    !reducedMotion && position === visibleCards ? "" : undefined
+                    !isStatic && position === visibleCards ? "" : undefined
                   }
                 >
                   <figure>

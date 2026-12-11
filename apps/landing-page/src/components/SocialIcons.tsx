@@ -18,3 +18,11 @@ export function FacebookIcon() {
     </svg>
   );
 }
+
+export function TikTokIcon() {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="size-full">
+      <path d="M16.6 2a5.5 5.5 0 0 0 5.1 5.1v3.5a9 9 0 0 1-5.1-1.6v6.6a6.4 6.4 0 1 1-6.4-6.4c.3 0 .6 0 .9.1v3.6a2.9 2.9 0 1 0 2 2.7V2h3.5Z" />
+    </svg>
+  );
+}

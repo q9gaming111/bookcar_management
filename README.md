@@ -86,11 +86,11 @@ npm run build:landing  # apps/landing-page/dist
 npm run preview -w @bookcar/landing-page  # http://localhost:4175
 ```
 
-Sao chép `apps/landing-page/.env.example` thành `apps/landing-page/.env.local` để cấu hình `VITE_ZALO_URL`, `VITE_FACEBOOK_URL` và `VITE_HOTLINE`.
+Landing page đã có hai hotline và liên kết Zalo, Facebook, TikTok mặc định. Để ghi đè khi chạy cục bộ, sao chép `apps/landing-page/.env.example` thành `apps/landing-page/.env.local` rồi đặt các biến cần đổi trong số `VITE_HOTLINE`, `VITE_SECONDARY_HOTLINE`, `VITE_ZALO_URL`, `VITE_FACEBOOK_URL` và `VITE_TIKTOK_URL`. Mỗi liên kết Zalo được tạo từ hotline tương ứng. Có thể ghi đè liên kết của hotline chính bằng `VITE_ZALO_URL`.
 
 ### Deploy riêng lên Vercel
 
 1. Tạo một Vercel Project riêng từ cùng Git repository và chọn **Root Directory** là `apps/landing-page`.
 2. Bật **Include source files outside of the Root Directory in the Build Step** để Vercel đọc workspace và lockfile ở thư mục gốc. Giữ cơ chế cài đặt tự động của Vercel cho npm workspaces. [Tài liệu Vercel Monorepos](https://vercel.com/docs/monorepos).
-3. Thêm `VITE_ZALO_URL`, `VITE_FACEBOOK_URL` và `VITE_HOTLINE` trong **Environment Variables** cho môi trường cần deploy. Vite đưa các giá trị này vào bản build.
+3. Trước khi deploy, kiểm tra **Environment Variables** trên Vercel và cập nhật hoặc xóa các biến ghi đè cũ. Chỉ đặt biến cho thông tin cần thay đổi vì Vite đưa các giá trị ghi đè vào bản build.
 4. Deploy project. `apps/landing-page/vercel.json` cấu hình Vite, đầu ra `dist`, mã vùng `sin1` và rewrite SPA về `/index.html`. [Tài liệu Vite trên Vercel](https://vercel.com/docs/frameworks/frontend/vite).
