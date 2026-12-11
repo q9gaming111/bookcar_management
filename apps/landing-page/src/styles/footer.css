@@ -1,6 +1,5 @@
 .site-footer {
-  padding-top: clamp(2rem, 5vw, 3.5rem);
-  padding-bottom: var(--contact-clearance);
+  padding-block: clamp(2rem, 5vw, 3.5rem);
   border-top: 1px solid var(--border);
   color: var(--muted);
   background: radial-gradient(ellipse at top right, var(--orange-tint), transparent 60%), var(--ink);

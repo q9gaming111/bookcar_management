@@ -5,8 +5,10 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { BookingSection } from "./components/BookingSection";
 import { ContactSection } from "./components/ContactSection";
+import { FaqSection } from "./components/FaqSection";
 import { FloatingContactButtons } from "./components/FloatingContactButtons";
 import { ReviewSlider } from "./components/ReviewSlider";
+import { ServiceAreaSection } from "./components/ServiceAreaSection";
 import { SiteFooter } from "./components/SiteFooter";
 import { FacebookIcon, TikTokIcon, ZaloIcon } from "./components/SocialIcons";
 import { contact } from "./config/contact";
@@ -15,8 +17,8 @@ const navigation = [
   { href: "#booking", label: "Đặt xe" },
   { href: "#services", label: "Dịch vụ" },
   { href: "#process", label: "Quy trình" },
-  { href: "#why-us", label: "Cam kết" },
-  { href: "#reviews", label: "Đánh giá" },
+  { href: "#service-areas", label: "Khu vực" },
+  { href: "#faq", label: "Câu hỏi" },
   { href: "#contact", label: "Liên hệ" },
 ];
 
@@ -55,7 +57,10 @@ const phoneContacts = [
 function Brand() {
   return (
     <a className="brand" href="#hero" aria-label="Xeho247 – Về đầu trang">
-      <img src="/images/logo.jpg" width="48" height="48" alt="" />
+      <picture>
+        <source srcSet="/images/logo-96.webp" type="image/webp" />
+        <img src="/images/logo-96.png" width="48" height="48" alt="" decoding="async" />
+      </picture>
       <span>Xeho<span className="brand-number">247</span></span>
     </a>
   );
@@ -151,16 +156,27 @@ export function App() {
           <div className="container-shell">
             <div className="hero-grid">
               <div className="hero-copy">
-                <p className="section-label"><span /> Dịch vụ lái xe hộ 24/7</p>
+                <p className="section-label"><span aria-hidden="true" /> Xeho247 · Phục vụ 24/7 tại TP.HCM &amp; tỉnh lân cận</p>
                 <h1 id="hero-title">
-                  XẾ AN TOÀN<br />
-                  <span>Trọn Chuyến Đi - Trọn An Tâm</span>
+                  Dịch vụ lái xe hộ TP.HCM 24/7<br />
+                  <span>Xế An Toàn — Trọn Chuyến Đi, Trọn An Tâm</span>
                 </h1>
-                <p className="hero-description">Đặt tài xế lái chính xe của bạn sau buổi tiệc, khi đi công tác hoặc bất cứ lúc nào bạn cần người cầm lái.</p>
+                <p className="hero-description">Thuê tài xế lái chính xe của bạn (4–16 chỗ số tự động AT &amp; số sàn MT) sau buổi tiệc, đi công tác, ra sân bay hoặc đi tỉnh — có mặt sau 15–20 phút.</p>
                 <div className="contact-grid"><SocialLinks /></div>
               </div>
               <div className="hero-media">
-                <img src="/images/top_banner.jpg" width="1254" height="1254" alt="Tài xế Xeho247 đứng trước ô tô màu đen" loading="eager" fetchPriority="high" />
+                <picture>
+                  <source srcSet="/images/top_banner.webp" type="image/webp" />
+                  <img
+                    src="/images/top_banner.jpg"
+                    width="960"
+                    height="960"
+                    alt="Tài xế lái xe hộ Xeho247 mặc đồng phục đen đứng trước ô tô sẵn sàng đón khách tại TP.HCM"
+                    loading="eager"
+                    fetchPriority="high"
+                    decoding="sync"
+                  />
+                </picture>
               </div>
             </div>
             <ul className="trust-strip" data-reveal="rise">
@@ -179,11 +195,22 @@ export function App() {
         <section id="services" aria-labelledby="services-title" className="section services">
           <div className="container-shell">
             <div className="section-heading" data-reveal="from-start">
-              <p className="section-label"><span /> Dịch vụ</p>
+              <p className="section-label"><span aria-hidden="true" /> Dịch vụ</p>
               <h2 id="services-title">Các gói dịch vụ lái xe hộ</h2>
             </div>
             <div className="services-grid">
-              <img className="section-image service-image object-cover" data-reveal="wipe" src="/images/service-after-party.jpg" width="1152" height="864" alt="Tài xế lái ô tô đưa khách ngồi ghế sau về nhà trên đường phố buổi tối" loading="lazy" />
+              <picture className="service-media-wrap" data-reveal="wipe">
+                <source srcSet="/images/service-after-party.webp" type="image/webp" />
+                <img
+                  className="section-image service-image object-cover"
+                  src="/images/service-after-party.jpg"
+                  width="960"
+                  height="720"
+                  alt="Tài xế lái xe hộ đưa khách ngồi ghế sau về nhà an toàn trên đường phố TP.HCM buổi tối"
+                  loading="lazy"
+                  decoding="async"
+                />
+              </picture>
               <ul className="service-list" data-reveal="stagger">
                 {services.map(({ Icon, title, detail }) => (
                   <li className="service-card" key={title}>
@@ -201,7 +228,7 @@ export function App() {
           <div className="container-shell process-grid">
             <div>
               <div className="section-heading" data-reveal="from-start">
-                <p className="section-label"><span /> Quy trình</p>
+                <p className="section-label"><span aria-hidden="true" /> Quy trình</p>
                 <h2 id="process-title">Đặt tài xế và bàn giao xe</h2>
               </div>
               <ol className="steps" data-reveal="step-by-step">
@@ -210,14 +237,25 @@ export function App() {
                 ))}
               </ol>
             </div>
-            <img className="section-image process-image object-cover" data-reveal="from-end" src="/images/service-handover.jpg" width="1152" height="864" alt="Khách hàng trao chìa khóa cho tài xế bên cạnh chiếc ô tô màu trắng tại điểm đón" loading="lazy" />
+            <picture className="process-media-wrap" data-reveal="from-end">
+              <source srcSet="/images/service-handover.webp" type="image/webp" />
+              <img
+                className="section-image process-image object-cover"
+                src="/images/service-handover.jpg"
+                width="960"
+                height="720"
+                alt="Khách hàng trao chìa khóa và kiểm tra bàn giao xe cho tài xế lái hộ Xeho247 tại điểm đón"
+                loading="lazy"
+                decoding="async"
+              />
+            </picture>
           </div>
         </section>
 
         <section id="why-us" aria-labelledby="why-title" className="section why-us">
           <div className="container-shell">
             <div className="section-heading" data-reveal="rise">
-              <p className="section-label"><span /> Cam kết</p>
+              <p className="section-label"><span aria-hidden="true" /> Cam kết</p>
               <h2 id="why-title">Vì sao chọn Xeho247?</h2>
             </div>
             <ul className="commitment-list" data-reveal="stagger">
@@ -232,6 +270,8 @@ export function App() {
         </section>
 
         <ReviewSlider />
+        <ServiceAreaSection />
+        <FaqSection />
         <ContactSection />
       </main>
       <SiteFooter />

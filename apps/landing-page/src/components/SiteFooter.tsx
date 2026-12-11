@@ -8,6 +8,8 @@ const navigation = [
   { href: "#process", label: "Quy trình" },
   { href: "#why-us", label: "Cam kết" },
   { href: "#reviews", label: "Đánh giá" },
+  { href: "#service-areas", label: "Khu vực" },
+  { href: "#faq", label: "Câu hỏi" },
   { href: "#contact", label: "Liên hệ" },
 ];
 
@@ -22,7 +24,10 @@ export function SiteFooter() {
         <div className="site-footer-grid">
           <div className="site-footer-brand">
             <a className="brand" href="#hero" aria-label="Xeho247 – Về đầu trang">
-              <img src="/images/logo.jpg" width="48" height="48" alt="" />
+              <picture>
+                <source srcSet="/images/logo-96.webp" type="image/webp" />
+                <img src="/images/logo-96.png" width="48" height="48" alt="" loading="lazy" decoding="async" />
+              </picture>
               <span>Xeho<span className="brand-number">247</span></span>
             </a>
             <p className="site-footer-description">Dịch vụ đặt tài xế lái xe hộ 24/7 — XẾ AN TOÀN · Trọn Chuyến Đi - Trọn An Tâm.</p>

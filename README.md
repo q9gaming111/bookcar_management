@@ -86,11 +86,14 @@ npm run build:landing  # apps/landing-page/dist
 npm run preview -w @bookcar/landing-page  # http://localhost:4175
 ```
 
-Landing page đã có hai hotline và liên kết Zalo, Facebook, TikTok mặc định. Để ghi đè khi chạy cục bộ, sao chép `apps/landing-page/.env.example` thành `apps/landing-page/.env.local` rồi đặt các biến cần đổi trong số `VITE_HOTLINE`, `VITE_SECONDARY_HOTLINE`, `VITE_ZALO_URL`, `VITE_FACEBOOK_URL` và `VITE_TIKTOK_URL`. Mỗi liên kết Zalo được tạo từ hotline tương ứng. Có thể ghi đè liên kết của hotline chính bằng `VITE_ZALO_URL`.
+Landing page đã có sẵn domain mặc định `https://www.xeho247.com`, hai hotline và liên kết Zalo, Facebook, TikTok mặc định. Để ghi đè khi chạy cục bộ, sao chép `apps/landing-page/.env.example` thành `apps/landing-page/.env.local` rồi đặt các biến cần đổi trong số `VITE_SITE_URL`, `VITE_HOTLINE`, `VITE_SECONDARY_HOTLINE`, `VITE_ZALO_URL`, `VITE_FACEBOOK_URL` và `VITE_TIKTOK_URL`. Mỗi liên kết Zalo được tạo từ hotline tương ứng. Có thể ghi đè liên kết của hotline chính bằng `VITE_ZALO_URL`.
+
+Lệnh `npm run build:landing` thực hiện build client, prerender HTML tĩnh (SSG) vào `apps/landing-page/dist/index.html` và tự động sinh `robots.txt`, `sitemap.xml`, `site.webmanifest` cùng dữ liệu cấu trúc JSON-LD (`WebSite`, `LocalBusiness`, `FAQPage`).
 
 ### Deploy riêng lên Vercel
 
 1. Tạo một Vercel Project riêng từ cùng Git repository và chọn **Root Directory** là `apps/landing-page`.
 2. Bật **Include source files outside of the Root Directory in the Build Step** để Vercel đọc workspace và lockfile ở thư mục gốc. Giữ cơ chế cài đặt tự động của Vercel cho npm workspaces. [Tài liệu Vercel Monorepos](https://vercel.com/docs/monorepos).
 3. Trước khi deploy, kiểm tra **Environment Variables** trên Vercel và cập nhật hoặc xóa các biến ghi đè cũ. Chỉ đặt biến cho thông tin cần thay đổi vì Vite đưa các giá trị ghi đè vào bản build.
-4. Deploy project. `apps/landing-page/vercel.json` cấu hình Vite, đầu ra `dist`, mã vùng `sin1` và rewrite SPA về `/index.html`. [Tài liệu Vite trên Vercel](https://vercel.com/docs/frameworks/frontend/vite).
+4. Trong **Vercel Project Settings → Domains**, gắn domain chính `www.xeho247.com` và bật chuyển hướng 301 từ apex domain `xeho247.com` về `https://www.xeho247.com`.
+5. Deploy project. `apps/landing-page/vercel.json` cấu hình Vite, đầu ra `dist`, mã vùng `sin1`, cache headers cho tài nguyên tĩnh và trả HTTP `404` kèm `public/404.html` cho đường dẫn không tồn tại. [Tài liệu Vite trên Vercel](https://vercel.com/docs/frameworks/frontend/vite).
