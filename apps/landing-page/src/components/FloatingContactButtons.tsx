@@ -2,28 +2,25 @@ import { contact } from "../config/contact";
 import { FacebookIcon, ZaloIcon } from "./SocialIcons";
 
 const chatChannels = [
-  { name: "Zalo", tooltip: "Chat Zalo", href: contact.zaloUrl, Icon: ZaloIcon, className: "floating-zalo" },
-  { name: "Facebook", tooltip: "Inbox Facebook", href: contact.facebookUrl, Icon: FacebookIcon, className: "floating-facebook" },
-].filter((channel) => Boolean(channel.href));
+  { name: "Zalo", href: contact.zaloUrl, Icon: ZaloIcon, className: "floating-zalo" },
+  { name: "Facebook", href: contact.facebookUrl, Icon: FacebookIcon, className: "floating-facebook" },
+];
 
 export function FloatingContactButtons() {
-  if (chatChannels.length === 0) return null;
-
   return (
-    <div className="floating-contacts fixed bottom-5 right-5 z-50 flex flex-col gap-3">
-      {chatChannels.map(({ name, tooltip, href, Icon, className }) => (
+    <nav className="floating-contacts fixed z-50" aria-label="Liên hệ nhanh">
+      {chatChannels.map(({ name, href, Icon, className }) => (
         <a
           key={name}
-          href={href}
-          className={`floating-button grid size-14 place-items-center rounded-full ${className}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label={`Liên hệ Xeho247 qua ${name}`}
+          href={href || "#contact"}
+          className={`floating-button ${className}`}
+          target={href ? "_blank" : undefined}
+          rel={href ? "noopener noreferrer" : undefined}
+          aria-label={href ? `${name} – Liên hệ Xeho247` : `${name} – Xem thông tin liên hệ Xeho247`}
         >
-          <span className="size-8"><Icon /></span>
-          <span aria-hidden="true" className="floating-tooltip">{tooltip}</span>
+          <Icon />
         </a>
       ))}
-    </div>
+    </nav>
   );
 }

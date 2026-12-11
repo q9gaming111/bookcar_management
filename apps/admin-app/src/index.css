@@ -14,3 +14,26 @@
       sans-serif;
   }
 }
+
+@layer components {
+  html:has(#admin-nav-drawer[open]) {
+    overflow: hidden;
+  }
+
+  .admin-layout [role="dialog"] {
+    overflow-wrap: anywhere;
+  }
+
+  .admin-ride-detail [role="dialog"] > :last-child .flex.items-center.justify-between,
+  .admin-ride-detail [role="dialog"] > :first-child > div > .flex {
+    flex-wrap: wrap;
+  }
+
+  .admin-ride-detail [role="dialog"] > :first-child > div {
+    min-width: 0;
+  }
+
+  .admin-ride-detail [role="dialog"] > :first-child > button {
+    flex-shrink: 0;
+  }
+}

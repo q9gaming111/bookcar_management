@@ -1,5 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
-import { handleAdminDriversRequest, type AdminSupabaseLike } from "../../server/drivers-handler";
+import { handleAdminDriversRequest, type AdminSupabaseLike } from "../../server/drivers-handler.js";
 
 function json(body: Record<string, unknown>, status: number) {
   const headers = new Headers({ "Cache-Control": "no-store" });
@@ -23,11 +23,14 @@ function createAdapter(): AdminSupabaseLike {
   return {
     auth: supabase.auth,
     async getProfileById(id) {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("profiles")
         .select("id, role, is_active")
         .eq("id", id)
         .maybeSingle();
+      if (error) {
+        throw new Error(`profiles query failed: ${error.message}`);
+      }
       return data ?? null;
     },
     async insertDriverProfile(row) {
@@ -84,7 +87,11 @@ export default {
         createAdapter()
       );
       return json(result.body, result.status);
-    } catch {
+    } catch (err) {
+      console.error(
+        "[api/admin/drivers] failed:",
+        err instanceof Error ? err.message : "unknown error"
+      );
       return json({ error: "Không thể xử lý yêu cầu." }, 500);
     }
   }

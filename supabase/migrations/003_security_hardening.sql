@@ -42,6 +42,15 @@ from public, anon, authenticated;
 grant select on table public.profiles, public.rides, public.ride_events to authenticated;
 grant select, insert, update, delete on table public.route_presets to authenticated;
 
+grant usage on schema public to service_role;
+grant select, insert, update, delete on table
+  public.profiles,
+  public.route_presets,
+  public.ride_daily_counters,
+  public.rides,
+  public.ride_events
+to service_role;
+
 -- Schema-specific revocations do not remove PostgreSQL's global PUBLIC
 -- default or global grants configured by Supabase for the migration role.
 alter default privileges revoke execute on functions from public, anon, authenticated;
