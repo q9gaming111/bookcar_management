@@ -54,7 +54,7 @@ export function DriverLayout() {
 
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-slate-50 shadow-sm sm:border-x sm:border-slate-200">
-      {/* Sticky Mobile Header */}
+      {/* Sticky Mobile Header. */}
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur">
         <div className="flex items-center justify-between gap-3">
           <div className="min-w-0">
