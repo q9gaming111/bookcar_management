@@ -1,18 +1,23 @@
 import {
-  ArrowUp, Camera, CarFront, ClipboardCheck, Clock3, IdCard, KeyRound, MapPin,
-  Menu, MoonStar, Phone, Route, ShieldCheck, X,
+  Camera, CarFront, ClipboardCheck, Clock3, IdCard, KeyRound,
+  Menu, MoonStar, Route, ShieldCheck, X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { BookingSection } from "./components/BookingSection";
+import { ContactSection } from "./components/ContactSection";
 import { FloatingContactButtons } from "./components/FloatingContactButtons";
 import { ReviewSlider } from "./components/ReviewSlider";
-import { FacebookIcon, ZaloIcon } from "./components/SocialIcons";
+import { SiteFooter } from "./components/SiteFooter";
+import { FacebookIcon, TikTokIcon, ZaloIcon } from "./components/SocialIcons";
 import { contact } from "./config/contact";
 
 const navigation = [
+  { href: "#booking", label: "Đặt xe" },
   { href: "#services", label: "Dịch vụ" },
   { href: "#process", label: "Quy trình" },
   { href: "#why-us", label: "Cam kết" },
   { href: "#reviews", label: "Đánh giá" },
+  { href: "#contact", label: "Liên hệ" },
 ];
 
 const trustSignals = [
@@ -42,10 +47,15 @@ const commitments = [
   { Icon: Clock3, title: "Có mặt trong 15–20 phút", detail: "Phục vụ 24/7, báo giá trước chuyến đi, không có phụ phí ẩn." },
 ];
 
+const phoneContacts = [
+  { number: contact.hotline, zaloUrl: contact.zaloUrl },
+  { number: contact.secondaryHotline, zaloUrl: contact.secondaryZaloUrl },
+];
+
 function Brand() {
   return (
     <a className="brand" href="#hero" aria-label="Xeho247 – Về đầu trang">
-      <img src="/favicon.svg" width="40" height="40" alt="" />
+      <img src="/images/logo.jpg" width="48" height="48" alt="" />
       <span>Xeho<span className="brand-number">247</span></span>
     </a>
   );
@@ -82,33 +92,30 @@ function Navbar() {
           {navigation.map(({ href, label }) => (
             <a href={href} key={href} onClick={() => setOpen(false)}>{label}</a>
           ))}
-          <a href="#contact" className="button button-lime" onClick={() => setOpen(false)}>Đặt tài xế ngay</a>
+          <a href="#booking" className="button button-primary" onClick={() => setOpen(false)}>Đặt tài xế ngay</a>
         </nav>
       </div>
     </header>
   );
 }
 
-function SocialLinks({ showUnavailableFacebook = false }: { showUnavailableFacebook?: boolean }) {
+function SocialLinks() {
   return (
     <>
-      {contact.zaloUrl ? (
-        <a className="button button-lime" href={contact.zaloUrl} target="_blank" rel="noopener noreferrer">
-          <span className="size-6"><ZaloIcon /></span>
-          Đặt qua Zalo
+      {phoneContacts.map(({ number, zaloUrl }, index) => (
+        <a key={index} className="button button-primary" href={zaloUrl} target="_blank" rel="noopener noreferrer">
+          <span className="size-6 shrink-0"><ZaloIcon /></span>
+          <span>Zalo {number}</span>
         </a>
-      ) : null}
-      {contact.facebookUrl ? (
-        <a className="button button-outline" href={contact.facebookUrl} target="_blank" rel="noopener noreferrer">
-          <span className="size-5"><FacebookIcon /></span>
-          Nhắn Facebook
-        </a>
-      ) : showUnavailableFacebook ? (
-        <button className="button button-outline" type="button" disabled>
-          <span className="size-5"><FacebookIcon /></span>
-          Nhắn Facebook
-        </button>
-      ) : null}
+      ))}
+      <a className="button button-outline" href={contact.facebookUrl} target="_blank" rel="noopener noreferrer">
+        <span className="size-5"><FacebookIcon /></span>
+        Facebook
+      </a>
+      <a className="button button-outline" href={contact.tiktokUrl} target="_blank" rel="noopener noreferrer">
+        <span className="size-5"><TikTokIcon /></span>
+        TikTok
+      </a>
     </>
   );
 }
@@ -145,12 +152,15 @@ export function App() {
             <div className="hero-grid">
               <div className="hero-copy">
                 <p className="section-label"><span /> Dịch vụ lái xe hộ 24/7</p>
-                <h1 id="hero-title"><span>Bạn tận hưởng <br className="hero-break" />trọn vẹn.</span><em>Xeho247 lái xe đưa bạn về nhà an toàn.</em></h1>
+                <h1 id="hero-title">
+                  XẾ AN TOÀN<br />
+                  <span>Trọn Chuyến Đi - Trọn An Tâm</span>
+                </h1>
                 <p className="hero-description">Đặt tài xế lái chính xe của bạn sau buổi tiệc, khi đi công tác hoặc bất cứ lúc nào bạn cần người cầm lái.</p>
-                <div className="flex flex-wrap gap-3"><SocialLinks /></div>
+                <div className="contact-grid"><SocialLinks /></div>
               </div>
               <div className="hero-media">
-                <img src="/images/hero-driver.jpg" width="1344" height="756" className="object-cover" alt="Tài xế mở cửa ô tô đón khách trước nhà hàng vào buổi tối" loading="eager" fetchPriority="high" />
+                <img src="/images/top_banner.jpg" width="1254" height="1254" alt="Tài xế Xeho247 đứng trước ô tô màu đen" loading="eager" fetchPriority="high" />
               </div>
             </div>
             <ul className="trust-strip" data-reveal="rise">
@@ -164,6 +174,8 @@ export function App() {
           </div>
         </section>
 
+        <BookingSection />
+
         <section id="services" aria-labelledby="services-title" className="section services">
           <div className="container-shell">
             <div className="section-heading" data-reveal="from-start">
@@ -175,7 +187,7 @@ export function App() {
               <ul className="service-list" data-reveal="stagger">
                 {services.map(({ Icon, title, detail }) => (
                   <li className="service-card" key={title}>
-                    <span className="light-icon"><Icon size={22} aria-hidden="true" /></span>
+                    <span className="feature-icon"><Icon size={22} aria-hidden="true" /></span>
                     <h3>{title}</h3>
                     <p>{detail}</p>
                   </li>
@@ -211,7 +223,7 @@ export function App() {
             <ul className="commitment-list" data-reveal="stagger">
               {commitments.map(({ Icon, title, detail }) => (
                 <li key={title}>
-                  <span className="light-icon"><Icon size={22} aria-hidden="true" /></span>
+                  <span className="feature-icon"><Icon size={22} aria-hidden="true" /></span>
                   <h3>{title}</h3><p>{detail}</p>
                 </li>
               ))}
@@ -220,37 +232,9 @@ export function App() {
         </section>
 
         <ReviewSlider />
+        <ContactSection />
       </main>
-      <footer id="contact" className="footer">
-        <div className="container-shell">
-          <div className="footer-grid">
-            <div className="footer-brand" data-reveal="from-start">
-              <Brand />
-              <p>Dịch vụ đặt tài xế lái xe hộ 24/7</p>
-              <p className="footer-area"><MapPin size={18} aria-hidden="true" /> TP.HCM và các tỉnh lân cận</p>
-            </div>
-            <nav className="footer-nav" data-reveal="rise" aria-label="Điều hướng cuối trang">
-              <h2>Khám phá</h2>
-              <ul>
-                {navigation.map(({ href, label }) => <li key={href}><a href={href}>{label}</a></li>)}
-              </ul>
-            </nav>
-            <div className="footer-booking" data-reveal="lift">
-              <h2>Đặt tài xế 24/7</h2>
-              {contact.hotline ? (
-                <a className="footer-hotline" href={`tel:${contact.hotline.replace(/[^+\d]/g, "")}`}>
-                  <Phone size={19} aria-hidden="true" /> {contact.hotline}
-                </a>
-              ) : null}
-              <div className="footer-socials"><SocialLinks showUnavailableFacebook /></div>
-            </div>
-          </div>
-          <div className="footer-bottom">
-            <p>© {new Date().getFullYear()} Xeho247</p>
-            <a href="#hero">Về đầu trang <ArrowUp size={16} aria-hidden="true" /></a>
-          </div>
-        </div>
-      </footer>
+      <SiteFooter />
       <FloatingContactButtons />
     </div>
   );
