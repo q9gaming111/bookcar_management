@@ -94,10 +94,10 @@ export function AssignDriverModal({
         {/* Customer Vehicle Summary */}
         <div className="rounded-xl border border-indigo-200/80 bg-indigo-50/50 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="flex items-center gap-1.5 text-xs font-bold text-indigo-950">
-              <Car className="h-3.5 w-3.5 text-indigo-600" />
-              Xe khách:{" "}
-              <span>
+            <p className="flex items-start gap-1.5 text-xs font-bold text-indigo-950">
+              <Car className="size-3.5 shrink-0 text-indigo-600" />
+              <span className="min-w-0">
+                Xe khách:{" "}
                 {ride.customerVehicleModel || "Chưa ghi nhận dòng xe"}
                 {ride.customerLicensePlate
                   ? ` • ${ride.customerLicensePlate}`
@@ -119,7 +119,7 @@ export function AssignDriverModal({
             onClick={() => assignMutation.mutate(null)}
             className="flex w-full items-center justify-center gap-2 rounded-xl border border-amber-300 bg-amber-50 px-4 py-2.5 text-xs font-bold text-amber-900 hover:bg-amber-100 disabled:opacity-60"
           >
-            <Radio className="h-4 w-4" />
+            <Radio className="size-4 shrink-0" />
             Rút cuốc này đẩy về Sàn cuốc chung (OPEN)
           </button>
         ) : null}
@@ -140,7 +140,7 @@ export function AssignDriverModal({
             return (
               <div
                 key={d.id}
-                className={`flex items-center justify-between gap-3 rounded-xl border p-3 ${
+                className={`flex flex-col gap-2 rounded-xl border p-3 sm:flex-row sm:items-center sm:justify-between sm:gap-3 ${
                   isCurrent
                     ? "border-blue-400 bg-blue-50/50"
                     : !licenseCheck.ok
@@ -185,7 +185,7 @@ export function AssignDriverModal({
                     isCurrent || !licenseCheck.ok || assignMutation.isPending
                   }
                   onClick={() => assignMutation.mutate(d.id)}
-                  className="inline-flex shrink-0 items-center gap-1 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-bold text-white hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-500"
+                  className="inline-flex shrink-0 items-center gap-1 self-end rounded-xl bg-indigo-600 px-3 py-2 text-xs font-bold whitespace-nowrap text-white hover:bg-indigo-700 disabled:bg-slate-200 disabled:text-slate-500 sm:self-auto"
                 >
                   <UserCheck className="h-3.5 w-3.5" />
                   {isCurrent ? "Đang giữ" : "Chọn gán"}

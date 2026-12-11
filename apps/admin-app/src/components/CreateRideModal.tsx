@@ -271,7 +271,7 @@ export function CreateRideModal({
       }
       maxWidthClass="max-w-xl"
     >
-      <form onSubmit={handleSubmit} className="space-y-4">
+      <form onSubmit={handleSubmit} className="space-y-4 [&_input]:min-w-0 [&_select]:min-w-0">
         {/* Route Preset Quick Fill */}
         {routes.length > 0 ? (
           <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-3">
@@ -539,7 +539,7 @@ export function CreateRideModal({
             <p className="text-xs font-bold text-slate-800">
               Hình thức điều phối
             </p>
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-2">
               <button
                 type="button"
                 onClick={() => setDispatchMode("POOL")}
@@ -549,7 +549,7 @@ export function CreateRideModal({
                     : "border-slate-200 bg-white text-slate-600"
                 }`}
               >
-                <Radio className="h-4 w-4" />
+                <Radio className="size-4 shrink-0" />
                 Đẩy lên Sàn chung
               </button>
               <button
@@ -561,7 +561,7 @@ export function CreateRideModal({
                     : "border-slate-200 bg-white text-slate-600"
                 }`}
               >
-                <UserCheck className="h-4 w-4" />
+                <UserCheck className="size-4 shrink-0" />
                 Gán đích danh
               </button>
             </div>
@@ -601,7 +601,7 @@ export function CreateRideModal({
           </div>
         ) : null}
 
-        <div className="flex items-center justify-end gap-2 pt-2">
+        <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
           <button
             type="button"
             onClick={onClose}

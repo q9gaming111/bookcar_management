@@ -12,9 +12,13 @@
   --muted: #526174;
   --pale: #f1f4f8;
   --nav-height: 4.5rem;
+  --contact-button-size: 3.25rem;
+  --contact-button-gap: .625rem;
+  --contact-bottom-offset: calc(.75rem + env(safe-area-inset-bottom, 0px));
+  --contact-clearance: calc(2 * var(--contact-button-size) + var(--contact-button-gap) + var(--contact-bottom-offset) + 1.25rem);
 }
 
-html { scroll-behavior: smooth; scroll-padding: calc(var(--nav-height) + 1rem) 0 6rem; }
+html { scroll-behavior: smooth; scroll-padding: calc(var(--nav-height) + 1rem) 0 var(--contact-clearance); }
 body { margin: 0; min-width: 320px; }
 :focus-visible { outline: 3px solid #4d92ff; outline-offset: 4px; }
 a { text-decoration: none; }
@@ -100,7 +104,7 @@ h2 { margin-top: .6rem; font-size: clamp(2rem, 4.25vw, 3.45rem); font-weight: 80
 .review-card figcaption strong { font-weight: 750; }
 .review-card figcaption span { color: var(--muted); font-size: .88rem; }
 
-.footer { padding-top: clamp(2.6rem, 6vw, 4.5rem); padding-bottom: 1.4rem; color: #d9e1ec; background: radial-gradient(ellipse at 78% 0%, #294661 0%, transparent 58%), var(--color-ink); }
+.footer { padding-top: clamp(2.6rem, 6vw, 4.5rem); padding-bottom: var(--contact-clearance); color: #d9e1ec; background: radial-gradient(ellipse at 78% 0%, #294661 0%, transparent 58%), var(--color-ink); }
 .footer-grid { display: grid; grid-template-columns: 1fr .58fr minmax(16rem, 1fr); gap: clamp(1.25rem, 4vw, 3rem); align-items: start; }
 .footer-brand > p { margin-top: .8rem; line-height: 1.55; }
 .footer-area { display: flex; gap: .45rem; align-items: center; }
@@ -114,20 +118,33 @@ h2 { margin-top: .6rem; font-size: clamp(2rem, 4.25vw, 3.45rem); font-weight: 80
 .footer-hotline:hover { text-decoration: underline; }
 .footer-socials { display: flex; flex-wrap: wrap; gap: .55rem; }
 .footer-socials .button { padding-inline: .65rem; font-size: .86rem; }
+.footer-socials .button:disabled { opacity: .55; background: transparent; border-color: #ffffff70; transform: none; }
 .footer-bottom { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding-top: 1.15rem; margin-top: clamp(1.8rem, 5vw, 3.2rem); border-top: 1px solid #ffffff30; font-size: .875rem; }
 .footer-bottom a { display: inline-flex; align-items: center; gap: .35rem; }
 
-.floating-contacts { bottom: max(1.25rem, env(safe-area-inset-bottom)); right: max(1.25rem, env(safe-area-inset-right)); }
-.floating-button { position: relative; color: white; box-shadow: 0 6px 18px #101c2d50; transition: transform 180ms ease, box-shadow 180ms ease; }
-.floating-button:hover, .floating-button:focus-visible { transform: translateY(-3px); box-shadow: 0 9px 24px #101c2d65, 0 0 0 4px #4d92ff35; }
-.floating-zalo { background: #0068ff; --zalo-ink: #0068ff; }
-.floating-facebook { background: #1877f2; }
-.floating-tooltip { position: absolute; top: 50%; right: calc(100% + .65rem); opacity: 0; visibility: hidden; transform: translate(.2rem, -50%); width: max-content; padding: .4rem .65rem; border-radius: .4rem; background: var(--color-ink); color: white; font-size: .85rem; transition: opacity 150ms ease, transform 150ms ease, visibility 150ms; }
-.floating-button:hover .floating-tooltip, .floating-button:focus-visible .floating-tooltip { opacity: 1; visibility: visible; transform: translate(0, -50%); }
-
-@media (47rem < width < 84rem) {
-  .footer-bottom { padding-inline-end: 4.5rem; }
+.floating-contacts {
+  right: calc(.75rem + env(safe-area-inset-right, 0px));
+  bottom: var(--contact-bottom-offset);
+  display: grid;
+  gap: var(--contact-button-gap);
 }
+
+.floating-button {
+  display: grid;
+  place-items: center;
+  width: var(--contact-button-size);
+  height: var(--contact-button-size);
+  border-radius: 50%;
+  color: white;
+  background: var(--contact-brand-color);
+  box-shadow: 0 4px 12px #101c2d45;
+  transition: box-shadow 160ms ease;
+}
+
+.floating-button:hover { box-shadow: 0 6px 16px #101c2d65; }
+.floating-button svg { width: 1.875rem; height: 1.875rem; }
+.floating-zalo { --contact-brand-color: #0068ff; --zalo-ink: var(--contact-brand-color); }
+.floating-facebook { --contact-brand-color: #1877f2; }
 
 @media (max-width: 58rem) {
   .commitment-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -150,8 +167,6 @@ h2 { margin-top: .6rem; font-size: clamp(2rem, 4.25vw, 3.45rem); font-weight: 80
   .service-image, .process-image { height: auto; min-height: 0; max-height: 22rem; aspect-ratio: 4 / 3; }
   .footer-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .footer-booking { grid-column: 1 / -1; }
-  .footer { padding-bottom: calc(6.5rem + env(safe-area-inset-bottom)); }
-  .floating-contacts { flex-direction: row; }
 }
 
 @media (max-width: 40rem) {
@@ -237,6 +252,6 @@ h2 { margin-top: .6rem; font-size: clamp(2rem, 4.25vw, 3.45rem); font-weight: 80
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .button, .floating-button, .floating-tooltip { transition: none; }
-  .button:hover, .floating-button:hover, .floating-button:focus-visible { transform: none; }
+  .button, .floating-button { transition: none; }
+  .button:hover { transform: none; }
 }

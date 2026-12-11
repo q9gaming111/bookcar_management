@@ -158,7 +158,7 @@ export function DriversPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-lg font-extrabold text-slate-900">
             Quản lý Tài xế lái hộ
@@ -171,7 +171,7 @@ export function DriversPage() {
         <button
           type="button"
           onClick={openCreate}
-          className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-indigo-600 px-4 text-xs font-bold text-white shadow-xs hover:bg-indigo-700"
+          className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-indigo-600 px-4 text-xs font-bold whitespace-nowrap text-white shadow-xs hover:bg-indigo-700"
         >
           <Plus className="h-4 w-4" />
           Thêm tài xế
@@ -188,16 +188,21 @@ export function DriversPage() {
         />
       ) : (
         <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+          <div
+            role="region"
+            aria-label="Danh sách tài xế"
+            tabIndex={0}
+            className="overflow-x-auto focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-indigo-500"
+          >
+            <table className="w-full min-w-[44rem] text-left text-xs wrap-anywhere">
               <thead className="border-b border-slate-200 bg-slate-50 text-[11px] font-bold uppercase text-slate-500">
                 <tr>
-                  <th className="px-4 py-3">Tài xế</th>
-                  <th className="px-4 py-3">Bằng lái & Kinh nghiệm</th>
-                  <th className="px-4 py-3">Khu vực thường trực</th>
-                  <th className="px-4 py-3">Trạng thái</th>
-                  <th className="px-4 py-3 text-right">Hoàn thành</th>
-                  <th className="px-4 py-3 text-right">Thao tác</th>
+                  <th scope="col" className="px-4 py-3">Tài xế</th>
+                  <th scope="col" className="px-4 py-3">Bằng lái & Kinh nghiệm</th>
+                  <th scope="col" className="px-4 py-3">Khu vực thường trực</th>
+                  <th scope="col" className="px-4 py-3">Trạng thái</th>
+                  <th scope="col" className="px-4 py-3 text-right">Hoàn thành</th>
+                  <th scope="col" className="px-4 py-3 text-right">Thao tác</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -218,7 +223,7 @@ export function DriversPage() {
                       <p className="font-mono text-slate-500">{d.phone}</p>
                     </td>
                     <td className="px-4 py-3">
-                      <div className="flex items-start gap-2">
+                      <div className="flex flex-wrap items-start gap-2">
                         {d.licenseClass ? (
                           <LicenseClassBadge licenseClass={d.licenseClass} />
                         ) : (
@@ -244,7 +249,7 @@ export function DriversPage() {
                     <td className="px-4 py-3 text-slate-700">
                       {d.homeArea ? (
                         <span className="inline-flex items-center gap-1">
-                          <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                          <MapPin className="size-3.5 shrink-0 text-slate-400" />
                           {d.homeArea}
                         </span>
                       ) : (
@@ -258,7 +263,7 @@ export function DriversPage() {
                       {completedCounts.get(d.id) || 0} chuyến
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <div className="inline-flex items-center gap-1.5">
+                      <div className="inline-flex items-center gap-1.5 whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => openEdit(d)}
@@ -309,7 +314,7 @@ export function DriversPage() {
             : "Tài xế không cần xe riêng — đăng nhập bằng SĐT & Mật khẩu trên Cổng Tài Xế"
         }
       >
-        <form onSubmit={handleSubmit} className="space-y-3.5">
+        <form onSubmit={handleSubmit} className="space-y-3.5 [&_select]:min-w-0">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
@@ -421,7 +426,7 @@ export function DriversPage() {
             </div>
           ) : null}
 
-          <div className="flex items-center justify-end gap-2 pt-2">
+          <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
             <button
               type="button"
               onClick={() => setModalOpen(false)}

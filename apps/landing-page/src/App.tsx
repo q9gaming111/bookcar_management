@@ -89,8 +89,7 @@ function Navbar() {
   );
 }
 
-function SocialLinks() {
-  if (!contact.zaloUrl && !contact.facebookUrl) return null;
+function SocialLinks({ showUnavailableFacebook = false }: { showUnavailableFacebook?: boolean }) {
   return (
     <>
       {contact.zaloUrl ? (
@@ -104,6 +103,11 @@ function SocialLinks() {
           <span className="size-5"><FacebookIcon /></span>
           Nhắn Facebook
         </a>
+      ) : showUnavailableFacebook ? (
+        <button className="button button-outline" type="button" disabled>
+          <span className="size-5"><FacebookIcon /></span>
+          Nhắn Facebook
+        </button>
       ) : null}
     </>
   );
@@ -238,7 +242,7 @@ export function App() {
                   <Phone size={19} aria-hidden="true" /> {contact.hotline}
                 </a>
               ) : null}
-              <div className="footer-socials"><SocialLinks /></div>
+              <div className="footer-socials"><SocialLinks showUnavailableFacebook /></div>
             </div>
           </div>
           <div className="footer-bottom">

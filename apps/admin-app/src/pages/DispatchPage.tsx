@@ -184,14 +184,14 @@ export function DispatchPage() {
   return (
     <div className="space-y-5">
       {/* KPI Strip */}
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-        <div className="rounded-2xl border border-amber-200/80 bg-white p-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="rounded-2xl border border-amber-200/80 bg-white p-3 sm:p-4">
           <p className="text-xs font-medium text-slate-500">Chờ tài xế (Sàn)</p>
           <p className="mt-1 text-2xl font-extrabold tabular-nums text-amber-600">
             {kpis.openCount}
           </p>
         </div>
-        <div className="rounded-2xl border border-blue-200/80 bg-white p-4">
+        <div className="rounded-2xl border border-blue-200/80 bg-white p-3 sm:p-4">
           <p className="text-xs font-medium text-slate-500">
             Đang lái hộ / Đã gán
           </p>
@@ -199,7 +199,7 @@ export function DispatchPage() {
             {kpis.inFlightCount}
           </p>
         </div>
-        <div className="rounded-2xl border border-emerald-200/80 bg-white p-4">
+        <div className="rounded-2xl border border-emerald-200/80 bg-white p-3 sm:p-4">
           <p className="text-xs font-medium text-slate-500">
             Hoàn thành hôm nay
           </p>
@@ -207,11 +207,11 @@ export function DispatchPage() {
             {kpis.completedTodayCount}
           </p>
         </div>
-        <div className="rounded-2xl border border-slate-200 bg-white p-4">
+        <div className="rounded-2xl border border-slate-200 bg-white p-3 sm:p-4">
           <p className="text-xs font-medium text-slate-500">
             Tổng phí lái hộ hôm nay
           </p>
-          <p className="mt-1 text-2xl font-extrabold tabular-nums text-slate-900">
+          <p className="mt-1 text-lg font-extrabold wrap-anywhere tabular-nums text-slate-900 sm:text-xl">
             {formatVnd(kpis.revenueToday)}
           </p>
         </div>
@@ -220,9 +220,9 @@ export function DispatchPage() {
       {/* Main Split: Operations Board + Live Drivers Sidebar */}
       <div className="grid grid-cols-1 gap-5 xl:grid-cols-12">
         {/* Left: Rides Operations */}
-        <div className="space-y-4 xl:col-span-8 2xl:col-span-9">
+        <div className="@container min-w-0 space-y-4 xl:col-span-8 2xl:col-span-9">
           {/* Filters & Search */}
-          <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 @min-[42rem]:flex-row @min-[42rem]:items-center @min-[42rem]:justify-between">
             <div className="flex flex-wrap gap-1.5">
               {(
                 [
@@ -239,7 +239,8 @@ export function DispatchPage() {
                   key={t.key}
                   type="button"
                   onClick={() => setTab(t.key)}
-                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors ${
+                  aria-pressed={tab === t.key}
+                  className={`rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                     tab === t.key
                       ? "bg-indigo-600 text-white"
                       : "bg-slate-100 text-slate-600 hover:bg-slate-200"
@@ -250,12 +251,13 @@ export function DispatchPage() {
               ))}
             </div>
 
-            <div className="relative w-full sm:w-64">
+            <div className="relative w-full @min-[42rem]:w-64 @min-[42rem]:shrink-0">
               <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
               <input
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
+                aria-label="Tìm mã, khách, biển số xe khách, tài xế"
                 placeholder="Tìm mã, khách, biển số xe khách, tài xế..."
                 className="h-9 w-full rounded-xl border border-slate-200 pl-9 pr-3 text-xs focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
               />
@@ -293,7 +295,7 @@ export function DispatchPage() {
                 return (
                   <div
                     key={ride.id}
-                    className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs transition-colors hover:border-indigo-200"
+                    className="rounded-2xl border border-slate-200 bg-white p-3 wrap-anywhere shadow-2xs transition-colors hover:border-indigo-200 sm:p-4"
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-2">
@@ -341,9 +343,9 @@ export function DispatchPage() {
                       </div>
                     ) : null}
 
-                    <div className="mt-3 grid grid-cols-1 gap-3 md:grid-cols-12">
+                    <div className="mt-3 grid grid-cols-2 gap-3 @min-[30rem]:grid-cols-4">
                       {/* Route */}
-                      <div className="space-y-1 text-xs md:col-span-6">
+                      <div className="col-span-2 space-y-1 text-xs">
                         <p className="font-medium text-slate-800">
                           <span className="font-bold text-emerald-600">
                             Nhận xe:{" "}
@@ -364,7 +366,7 @@ export function DispatchPage() {
                       </div>
 
                       {/* Customer */}
-                      <div className="text-xs md:col-span-3">
+                      <div className="text-xs">
                         <p className="text-[11px] font-medium text-slate-400">
                           Khách hàng
                         </p>
@@ -377,7 +379,7 @@ export function DispatchPage() {
                       </div>
 
                       {/* Driver */}
-                      <div className="text-xs md:col-span-3">
+                      <div className="text-xs">
                         <p className="text-[11px] font-medium text-slate-400">
                           Tài xế lái hộ
                         </p>
@@ -451,8 +453,8 @@ export function DispatchPage() {
                           </button>
                         </div>
                       ) : ride.status === "COMPLETED" ? (
-                        <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
-                          <CheckCircle2 className="h-3.5 w-3.5" />
+                        <span className="inline-flex min-w-0 items-center gap-1 text-xs font-medium text-emerald-700">
+                          <CheckCircle2 className="size-3.5 shrink-0" />
                           {ride.driverNote || "Đã bàn giao xe"}
                         </span>
                       ) : (
@@ -469,7 +471,7 @@ export function DispatchPage() {
         </div>
 
         {/* Right: Live Drivers Status Panel */}
-        <aside className="xl:col-span-4 2xl:col-span-3">
+        <aside className="min-w-0 xl:col-span-4 2xl:col-span-3">
           <div className="flex flex-col rounded-2xl border border-slate-200 bg-white p-4 xl:sticky xl:top-20 xl:max-h-[calc(100dvh-6.5rem)]">
             <div className="mb-3 flex shrink-0 items-center justify-between">
               <h2 className="flex items-center gap-2 text-sm font-bold text-slate-900">
@@ -532,12 +534,16 @@ export function DispatchPage() {
       </div>
 
       {/* Drawers & Modals */}
-      <RideDetailDrawer
-        open={Boolean(detailRideId)}
-        onClose={() => setDetailRideId(null)}
-        ride={rideDetail ?? null}
-        loading={detailLoading}
-      />
+      {detailRideId ? (
+        <div className="admin-ride-detail contents">
+          <RideDetailDrawer
+            open
+            onClose={() => setDetailRideId(null)}
+            ride={rideDetail ?? null}
+            loading={detailLoading}
+          />
+        </div>
+      ) : null}
 
       <AssignDriverModal
         open={Boolean(assignTarget)}
