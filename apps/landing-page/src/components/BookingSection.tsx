@@ -53,7 +53,7 @@ function BookingConfirmation({ details, onReset }: { details: BookingDetails; on
   return (
     <div className="booking-confirmation" tabIndex={-1} ref={panelRef}>
       <div role="status">
-        <h4>Thông tin đặt xe đã sẵn sàng</h4>
+        <p className="booking-confirmation-title">Thông tin đặt xe đã sẵn sàng</p>
         <p>Sao chép thông tin, rồi mở Zalo và dán vào tin nhắn gửi điều phối.</p>
         <dl className="booking-summary">
           {details.map(({ label, value }) => (
@@ -147,7 +147,7 @@ export function BookingSection() {
           <header className="booking-card-header">
             <span className="booking-icon"><CarFront size={22} aria-hidden="true" /></span>
             <div>
-              <h3>THUÊ TÀI XẾ</h3>
+              <p className="booking-card-title">THUÊ TÀI XẾ</p>
               <p>Điền thông tin để đặt xe ngay</p>
             </div>
           </header>
