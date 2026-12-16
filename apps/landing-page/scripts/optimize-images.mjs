@@ -213,10 +213,10 @@ async function generateOgImage() {
       <circle cx="78" cy="182" r="5" fill="#ff8a39" />
       <text x="94" y="188" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="800" letter-spacing="1" fill="#ff8a39">DỊCH VỤ LÁI XE HỘ 24/7</text>
 
-      <text x="56" y="266" font-family="Segoe UI, Arial, sans-serif" font-size="50" font-weight="800" fill="#fff4eb">Lái Xe Hộ TP.HCM</text>
+      <text x="56" y="266" font-family="Segoe UI, Arial, sans-serif" font-size="48" font-weight="800" fill="#fff4eb">Lái Xe Hộ Toàn Quốc</text>
       <text x="56" y="324" font-family="Segoe UI, Arial, sans-serif" font-size="34" font-weight="800" fill="#ff8a39">Xế An Toàn · Trọn An Tâm</text>
 
-      <text x="56" y="384" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="600" fill="#e6dbd1">• Có mặt sau 15–20 phút tại TP.HCM &amp; tỉnh lân cận</text>
+      <text x="56" y="384" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="600" fill="#e6dbd1">• Điều phối nhanh 24/7 trên toàn quốc (Bắc – Trung – Nam)</text>
       <text x="56" y="420" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="600" fill="#e6dbd1">• Tài xế GPLX B1–D, lái thạo xe 4–16 chỗ AT / MT</text>
       <text x="56" y="456" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="600" fill="#e6dbd1">• Kiểm tra chụp ảnh 4 góc xe, báo giá trước</text>
 

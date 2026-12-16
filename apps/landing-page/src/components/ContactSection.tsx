@@ -127,7 +127,7 @@ export function ContactSection() {
               <span className="contact-detail-icon"><MapPin size={22} aria-hidden="true" /></span>
               <div>
                 <strong>Khu vực phục vụ</strong>
-                <p>TP.HCM và các tỉnh lân cận</p>
+                <p>Toàn quốc (Bắc – Trung – Nam)</p>
               </div>
             </li>
             <li>

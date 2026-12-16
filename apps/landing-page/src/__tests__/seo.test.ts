@@ -59,7 +59,7 @@ describe("landing-page SEO configuration and JSON-LD", () => {
     expect(PAGE_DESCRIPTION.length).toBeLessThanOrEqual(165);
   });
 
-  it("builds valid WebSite, LocalBusiness (service-area) and FAQPage JSON-LD", () => {
+  it("builds valid WebSite, Organization (nationwide) and FAQPage JSON-LD", () => {
     const contact = resolveContactConfig({});
     const jsonLd = buildJsonLd(DEFAULT_SITE_URL, contact);
 
@@ -67,11 +67,12 @@ describe("landing-page SEO configuration and JSON-LD", () => {
     expect(jsonLd["@graph"]).toHaveLength(3);
 
     const website = jsonLd["@graph"].find((node) => node["@type"] === "WebSite");
-    const business = jsonLd["@graph"].find((node) => node["@type"] === "LocalBusiness");
+    const organization = jsonLd["@graph"].find((node) => node["@type"] === "Organization");
     const faqPage = jsonLd["@graph"].find((node) => node["@type"] === "FAQPage");
 
     expect(website?.url).toBe("https://www.xeho247.com/");
-    expect(business?.logo).toEqual(
+    expect(website?.publisher).toEqual({ "@id": "https://www.xeho247.com/#organization" });
+    expect(organization?.logo).toEqual(
       expect.objectContaining({
         "@type": "ImageObject",
         url: `https://www.xeho247.com${LOGO_IMAGE_PATH}`,
@@ -80,21 +81,36 @@ describe("landing-page SEO configuration and JSON-LD", () => {
         height: LOGO_IMAGE_HEIGHT
       })
     );
-    expect(business?.image).toEqual([
+    expect(organization?.image).toEqual([
       `https://www.xeho247.com${OG_IMAGE_PATH}`,
       `https://www.xeho247.com${HERO_IMAGE_PATH}`
     ]);
-    expect(business?.telephone).toBe("+84819062262");
-    expect(business?.address).not.toHaveProperty("streetAddress");
-    expect(business?.areaServed).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ name: "Thành phố Hồ Chí Minh" }),
-        expect.objectContaining({ name: "Bình Dương" }),
-        expect.objectContaining({ name: "Đồng Nai" })
-      ])
-    );
-    expect(business?.contactPoint).toHaveLength(2);
-    expect(business?.hasOfferCatalog?.itemListElement).toHaveLength(4);
+    expect(organization?.telephone).toBe("+84819062262");
+    expect(organization?.address).toEqual({
+      "@type": "PostalAddress",
+      addressCountry: "VN"
+    });
+    expect(organization?.address).not.toHaveProperty("streetAddress");
+    expect(organization?.address).not.toHaveProperty("addressLocality");
+    expect(organization?.areaServed).toEqual([
+      { "@type": "Country", name: "Việt Nam" },
+      { "@type": "AdministrativeArea", name: "Thành phố Hồ Chí Minh" },
+      { "@type": "AdministrativeArea", name: "Thành phố Hà Nội" },
+      { "@type": "AdministrativeArea", name: "Thành phố Đà Nẵng" },
+      { "@type": "AdministrativeArea", name: "Thành phố Hải Phòng" },
+      { "@type": "AdministrativeArea", name: "Thành phố Cần Thơ" },
+      { "@type": "AdministrativeArea", name: "Bình Dương" },
+      { "@type": "AdministrativeArea", name: "Đồng Nai" }
+    ]);
+    expect(organization?.contactPoint).toHaveLength(2);
+    expect(organization?.hasOfferCatalog?.itemListElement).toHaveLength(4);
+    for (const offer of organization?.hasOfferCatalog?.itemListElement ?? []) {
+      expect(offer.itemOffered.provider).toEqual({ "@id": "https://www.xeho247.com/#organization" });
+      expect(offer.itemOffered.areaServed).toEqual({
+        "@type": "Country",
+        name: "Việt Nam"
+      });
+    }
 
     expect(faqPage?.mainEntity).toHaveLength(faqItems.length);
     faqItems.forEach((item, index) => {
@@ -129,6 +145,7 @@ describe("landing-page SEO configuration and JSON-LD", () => {
     expect(html).not.toContain('id="process"');
     expect(html).not.toContain('id="service-areas"');
     expect(html).not.toContain('id="reviews"');
+    expect(html).not.toContain("tỉnh lân cận");
 
     const bookingIndex = html.indexOf('id="booking"');
     const contactIndex = html.indexOf('id="contact"');
@@ -200,7 +217,15 @@ describe("landing-page SEO configuration and JSON-LD", () => {
   });
 
   it("renders public/404.html with responsive logo and single-child Xeho247 wordmark inside .brand-mark", () => {
+    const indexHtml = fs.readFileSync(path.join(appDir, "index.html"), "utf8");
+    expect(indexHtml).toContain(`<title>${PAGE_TITLE}</title>`);
+    expect(indexHtml).toContain(`content="${PAGE_DESCRIPTION}"`);
+    expect(indexHtml).not.toContain("tỉnh lân cận");
+
     const notFoundHtml = fs.readFileSync(path.join(publicDir, "404.html"), "utf8");
+
+    expect(notFoundHtml).toContain("trên toàn quốc");
+    expect(notFoundHtml).not.toContain("tỉnh lân cận");
 
     expect(notFoundHtml).toContain('srcset="/images/logo-96.webp"');
     expect(notFoundHtml).toContain('src="/images/logo-96.png"');
@@ -230,6 +255,9 @@ describe.skipIf(!hasDistBuild)("landing-page built dist/ SEO artifacts", () => {
     expect(html).not.toContain("<!--app-html-->");
     expect(html).toContain('<link rel="canonical" href="https://www.xeho247.com/">');
     expect(html).toContain('name="robots"');
+    expect(html).toContain('name="geo.region" content="VN"');
+    expect(html).toContain('name="geo.placename" content="Việt Nam"');
+    expect(html).not.toContain('content="VN-SG"');
     expect(html).toContain('property="og:url" content="https://www.xeho247.com/"');
     expect(html).toContain(`property="og:image" content="https://www.xeho247.com${OG_IMAGE_PATH}"`);
     expect(html).toContain(`property="og:image:width" content="${OG_IMAGE_WIDTH}"`);
@@ -249,8 +277,8 @@ describe.skipIf(!hasDistBuild)("landing-page built dist/ SEO artifacts", () => {
     expect(jsonLdMatch).not.toBeNull();
     const parsed = JSON.parse(jsonLdMatch![1]);
     expect(parsed["@graph"]).toHaveLength(3);
-    const parsedBusiness = parsed["@graph"].find((node: { "@type"?: string }) => node["@type"] === "LocalBusiness");
-    expect(parsedBusiness?.logo).toEqual(
+    const parsedOrganization = parsed["@graph"].find((node: { "@type"?: string }) => node["@type"] === "Organization");
+    expect(parsedOrganization?.logo).toEqual(
       expect.objectContaining({
         "@type": "ImageObject",
         url: `https://www.xeho247.com${LOGO_IMAGE_PATH}`,
@@ -270,6 +298,8 @@ describe.skipIf(!hasDistBuild)("landing-page built dist/ SEO artifacts", () => {
 
     const manifest = JSON.parse(fs.readFileSync(path.join(distDir, "site.webmanifest"), "utf8"));
     expect(manifest.short_name).toBe("Xeho247");
+    expect(manifest.description).toContain("toàn quốc");
+    expect(manifest.description).not.toContain("tỉnh lân cận");
     expect(manifest.icons).toEqual([
       {
         src: "/favicon-192x192.png",

@@ -249,7 +249,7 @@ export function BookingSection() {
                 <div className="booking-input">
                   <MapPin size={18} aria-hidden="true" />
                   <input
-                    id="booking-pickup" name="pickup" placeholder="Nhập địa chỉ điểm đón..." required
+                    id="booking-pickup" name="pickup" placeholder="Nhập địa chỉ điểm đón (kèm tỉnh/thành)..." required
                     aria-invalid={error?.field === "pickup" || undefined}
                     aria-describedby={error?.field === "pickup" ? "booking-pickup-error" : undefined}
                   />
@@ -260,7 +260,7 @@ export function BookingSection() {
                 <label htmlFor="booking-destination">Điểm đến</label>
                 <div className="booking-input">
                   <Navigation size={18} aria-hidden="true" />
-                  <input id="booking-destination" name="destination" placeholder="Nhập địa chỉ điểm đến..." />
+                  <input id="booking-destination" name="destination" placeholder="Nhập địa chỉ điểm đến (kèm tỉnh/thành)..." />
                 </div>
               </div>
               <fieldset className="booking-contact">
@@ -315,7 +315,7 @@ export function BookingSection() {
         <div className="booking-info">
           <p className="section-label"><span aria-hidden="true" />Đặt xe nhanh</p>
           <h2 id="booking-title">Tài xế đến trong <span>15–20 phút</span></h2>
-          <p className="booking-description">Chỉ cần điền form, đội ngũ điều phối sẽ liên hệ lại ngay để xác nhận và báo giá chính xác.</p>
+          <p className="booking-description">Điều phối nhanh 15–20 phút tại các đô thị lớn và hỗ trợ đặt xe toàn quốc. Chỉ cần điền form, tổng đài sẽ liên hệ ngay để xác nhận giờ đón và báo giá chính xác.</p>
           <ul className="booking-highlights">
             {highlights.map(({ icon: Icon, title, description }) => (
               <li key={title}>
@@ -336,7 +336,7 @@ export function BookingSection() {
                 </a>
               ))}
             </div>
-            <p>Hotline 24/7 · TP.HCM và các tỉnh lân cận</p>
+            <p>Hotline 24/7 · Phục vụ toàn quốc</p>
           </div>
         </div>
       </div>

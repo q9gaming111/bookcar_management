@@ -11,7 +11,7 @@ export function FaqSection() {
           </p>
           <h2 id="faq-title">Giải đáp về dịch vụ lái xe hộ Xeho247</h2>
           <p className="section-subtitle">
-            Những thông tin khách hàng thường quan tâm trước khi đặt tài xế lái xe hộ tại TP.HCM và đi tỉnh.
+            Những thông tin khách hàng thường quan tâm trước khi đặt tài xế lái xe hộ toàn quốc.
           </p>
         </div>
 
