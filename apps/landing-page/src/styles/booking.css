@@ -101,6 +101,7 @@
 }
 
 .booking-form input,
+.booking-form select,
 .booking-card textarea {
   display: block;
   width: 100%;
@@ -118,6 +119,23 @@
   padding-inline-start: 2.45rem;
 }
 
+.booking-form select {
+  appearance: none;
+  padding-inline: 2.45rem 2.35rem;
+  cursor: pointer;
+}
+
+.booking-form select option {
+  color: var(--text);
+  background: var(--ink);
+}
+
+.booking-input > .booking-select-chevron {
+  inset-inline-start: auto;
+  inset-inline-end: .8rem;
+  color: var(--muted);
+}
+
 .booking-card textarea {
   resize: vertical;
 }
@@ -127,7 +145,7 @@
   opacity: 1;
 }
 
-.booking-form input[aria-invalid="true"] {
+.booking-form :is(input, select)[aria-invalid="true"] {
   border-color: #ffb2a4;
 }
 

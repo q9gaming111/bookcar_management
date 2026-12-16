@@ -1,4 +1,4 @@
-import { BadgeDollarSign, CarFront, CheckCircle2, Clock3, Copy, MapPin, Navigation, Phone, User } from "lucide-react";
+import { BadgeDollarSign, Briefcase, CarFront, CheckCircle2, ChevronDown, Clock3, Copy, MapPin, Navigation, Phone, User } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { contact } from "../config/contact";
@@ -27,8 +27,29 @@ const highlights = [
   }
 ];
 
+const serviceTypeOptions = [
+  "Lái hộ sau tiệc",
+  "Lái hộ nội thành",
+  "Lái hộ đi tỉnh",
+  "Giao nhận xe hộ",
+] as const;
+
+const vehicleTypeOptions = [
+  "Xe 4–5 chỗ (Số tự động AT)",
+  "Xe 4–5 chỗ (Số sàn MT)",
+  "Xe 7 chỗ / Bán tải (Số tự động AT)",
+  "Xe 7 chỗ / Bán tải (Số sàn MT)",
+  "Xe 16 chỗ",
+] as const;
+
+const serviceTimeOptions = [
+  "Đặt ngay (15–20 phút)",
+  "Trong hôm nay",
+  "Đặt lịch trước",
+] as const;
+
 type BookingDetails = { label: string; value: string }[];
-type BookingError = { field: "pickup" | "name" | "phone"; message: string };
+type BookingError = { field: "serviceType" | "vehicleType" | "pickup" | "name" | "phone"; message: string };
 
 function phoneHref(number: string) {
   return `tel:${number.replace(/[^+\d]/g, "")}`;
@@ -98,12 +119,15 @@ function BookingConfirmation({ details, onReset }: { details: BookingDetails; on
 export function BookingSection() {
   const [error, setError] = useState<BookingError | null>(null);
   const [details, setDetails] = useState<BookingDetails | null>(null);
-  const pickupRef = useRef<HTMLInputElement>(null);
+  const serviceTypeRef = useRef<HTMLSelectElement>(null);
 
   function submitBooking(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const form = event.currentTarget;
     const data = new FormData(form);
+    const serviceType = String(data.get("serviceType") ?? "").trim();
+    const vehicleType = String(data.get("vehicleType") ?? "").trim();
+    const serviceTime = String(data.get("serviceTime") ?? "").trim();
     const pickup = String(data.get("pickup") ?? "").trim();
     const destination = String(data.get("destination") ?? "").trim();
     const name = String(data.get("name") ?? "").trim();
@@ -111,7 +135,11 @@ export function BookingSection() {
     const notes = String(data.get("notes") ?? "").trim();
 
     let validationError: BookingError | null = null;
-    if (!pickup) {
+    if (!serviceType) {
+      validationError = { field: "serviceType", message: "Vui lòng chọn loại dịch vụ." };
+    } else if (!vehicleType) {
+      validationError = { field: "vehicleType", message: "Vui lòng chọn loại xe." };
+    } else if (!pickup) {
       validationError = { field: "pickup", message: "Vui lòng nhập địa chỉ điểm đón." };
     } else if (!name) {
       validationError = { field: "name", message: "Vui lòng nhập họ và tên." };
@@ -122,11 +150,14 @@ export function BookingSection() {
     setError(validationError);
     if (validationError) {
       const field = form.elements.namedItem(validationError.field);
-      if (field instanceof HTMLInputElement) field.focus();
+      if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) field.focus();
       return;
     }
 
     setDetails([
+      { label: "Loại dịch vụ", value: serviceType },
+      { label: "Loại xe", value: vehicleType },
+      { label: "Thời gian sử dụng", value: serviceTime },
       { label: "Điểm đón", value: pickup },
       { label: "Điểm đến", value: destination },
       { label: "Họ và tên", value: name },
@@ -137,7 +168,7 @@ export function BookingSection() {
 
   function resetBooking() {
     setDetails(null);
-    requestAnimationFrame(() => pickupRef.current?.focus());
+    requestAnimationFrame(() => serviceTypeRef.current?.focus());
   }
 
   return (
@@ -155,11 +186,70 @@ export function BookingSection() {
           {details ? <BookingConfirmation details={details} onReset={resetBooking} /> : (
             <form className="booking-form" noValidate onSubmit={submitBooking}>
               <div className="booking-field">
+                <label htmlFor="booking-service-type">Loại dịch vụ</label>
+                <div className="booking-input booking-select-wrap">
+                  <Briefcase size={18} aria-hidden="true" />
+                  <select
+                    id="booking-service-type"
+                    name="serviceType"
+                    defaultValue=""
+                    required
+                    ref={serviceTypeRef}
+                    aria-invalid={error?.field === "serviceType" || undefined}
+                    aria-describedby={error?.field === "serviceType" ? "booking-service-type-error" : undefined}
+                  >
+                    <option value="" disabled>Chọn loại dịch vụ...</option>
+                    {serviceTypeOptions.map((option) => (
+                      <option key={option} value={option}>{option}</option>
+                    ))}
+                  </select>
+                  <ChevronDown size={18} className="booking-select-chevron" aria-hidden="true" />
+                </div>
+                <p id="booking-service-type-error" className="booking-error" role="alert">
+                  {error?.field === "serviceType" && error.message}
+                </p>
+              </div>
+              <div className="booking-field">
+                <label htmlFor="booking-vehicle-type">Loại xe</label>
+                <div className="booking-input booking-select-wrap">
+                  <CarFront size={18} aria-hidden="true" />
+                  <select
+                    id="booking-vehicle-type"
+                    name="vehicleType"
+                    defaultValue=""
+                    required
+                    aria-invalid={error?.field === "vehicleType" || undefined}
+                    aria-describedby={error?.field === "vehicleType" ? "booking-vehicle-type-error" : undefined}
+                  >
+                    <option value="" disabled>Chọn loại xe...</option>
+                    {vehicleTypeOptions.map((option) => (
+                      <option key={option} value={option}>{option}</option>
+                    ))}
+                  </select>
+                  <ChevronDown size={18} className="booking-select-chevron" aria-hidden="true" />
+                </div>
+                <p id="booking-vehicle-type-error" className="booking-error" role="alert">
+                  {error?.field === "vehicleType" && error.message}
+                </p>
+              </div>
+              <div className="booking-field">
+                <label htmlFor="booking-service-time">Thời gian sử dụng dịch vụ</label>
+                <div className="booking-input booking-select-wrap">
+                  <Clock3 size={18} aria-hidden="true" />
+                  <select id="booking-service-time" name="serviceTime" defaultValue={serviceTimeOptions[0]}>
+                    {serviceTimeOptions.map((option) => (
+                      <option key={option} value={option}>{option}</option>
+                    ))}
+                  </select>
+                  <ChevronDown size={18} className="booking-select-chevron" aria-hidden="true" />
+                </div>
+              </div>
+              <div className="booking-field">
                 <label htmlFor="booking-pickup">Điểm đón</label>
                 <div className="booking-input">
                   <MapPin size={18} aria-hidden="true" />
                   <input
-                    id="booking-pickup" name="pickup" placeholder="Nhập địa chỉ điểm đón..." required ref={pickupRef}
+                    id="booking-pickup" name="pickup" placeholder="Nhập địa chỉ điểm đón..." required
                     aria-invalid={error?.field === "pickup" || undefined}
                     aria-describedby={error?.field === "pickup" ? "booking-pickup-error" : undefined}
                   />
@@ -204,7 +294,7 @@ export function BookingSection() {
               </fieldset>
               <div className="booking-field">
                 <label htmlFor="booking-notes">Ghi chú (tùy chọn)</label>
-                <textarea id="booking-notes" name="notes" rows={3} placeholder="Yêu cầu đặc biệt, loại xe (AT/MT), thời gian đón..." />
+                <textarea id="booking-notes" name="notes" rows={3} placeholder="Yêu cầu đặc biệt, biển số xe, giờ đón cụ thể..." />
               </div>
               <button type="submit" className="button button-primary booking-submit">
                 <CarFront size={18} aria-hidden="true" /> Yêu cầu điều phối tài xế

@@ -21,6 +21,12 @@
   gap: clamp(1.5rem, 4vw, 3.25rem);
 }
 
+.site-footer-brand .brand-logo,
+.site-footer-brand .brand img {
+  width: 48px;
+  height: 48px;
+}
+
 .site-footer-description {
   max-width: 32ch;
   margin-top: .75rem;
