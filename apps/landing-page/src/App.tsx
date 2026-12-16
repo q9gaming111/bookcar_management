@@ -1,25 +1,20 @@
 import {
   Camera, CarFront, ClipboardCheck, Clock3, IdCard, KeyRound,
-  Menu, MoonStar, Route, ShieldCheck, X,
+  Menu, MoonStar, Phone, Route, ShieldCheck, X,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { BookingSection } from "./components/BookingSection";
 import { ContactSection } from "./components/ContactSection";
 import { FaqSection } from "./components/FaqSection";
 import { FloatingContactButtons } from "./components/FloatingContactButtons";
-import { ReviewSlider } from "./components/ReviewSlider";
-import { ServiceAreaSection } from "./components/ServiceAreaSection";
 import { SiteFooter } from "./components/SiteFooter";
 import { FacebookIcon, TikTokIcon, ZaloIcon } from "./components/SocialIcons";
 import { contact } from "./config/contact";
 
 const navigation = [
-  { href: "#booking", label: "Đặt xe" },
-  { href: "#services", label: "Dịch vụ" },
-  { href: "#process", label: "Quy trình" },
-  { href: "#service-areas", label: "Khu vực" },
-  { href: "#faq", label: "Câu hỏi" },
   { href: "#contact", label: "Liên hệ" },
+  { href: "#services", label: "Dịch vụ" },
+  { href: "#faq", label: "Câu hỏi" },
 ];
 
 const trustSignals = [
@@ -35,13 +30,6 @@ const services = [
   { Icon: KeyRound, title: "Giao nhận xe hộ", detail: "Nhận và giao xe tận nơi khi bạn cần bảo dưỡng, đăng kiểm hoặc rửa xe." },
 ];
 
-const steps = [
-  { title: "Gửi thông tin chuyến đi", detail: "Nhắn qua Zalo hoặc Facebook, cho biết điểm đón, điểm đến và xe số tự động (AT) hay số sàn (MT)." },
-  { title: "Điều phối tài xế phù hợp", detail: "Xeho247 xác nhận chuyến đi và điều tài xế có hạng bằng B1, B2, C hoặc D phù hợp với xe." },
-  { title: "Kiểm tra xe trước khi đi", detail: "Tài xế cùng bạn kiểm tra ngoại thất, ghi nhận tình trạng và chụp ảnh đủ 4 góc xe." },
-  { title: "Đưa bạn về và bàn giao xe", detail: "Tài xế đưa bạn về nhà an toàn, kiểm tra lại xe cùng bạn và bàn giao chìa khóa." },
-];
-
 const commitments = [
   { Icon: ShieldCheck, title: "GPLX được xác minh", detail: "Kiểm tra giấy phép lái xe hạng B1, B2, C và D trước khi phân công." },
   { Icon: CarFront, title: "Thành thạo xe 4–16 chỗ", detail: "Tài xế thành thạo cả xe số tự động (AT) và xe số sàn (MT)." },
@@ -54,12 +42,22 @@ const phoneContacts = [
   { number: contact.secondaryHotline, zaloUrl: contact.secondaryZaloUrl },
 ];
 
+const secondaryHotlineHref = `tel:${contact.secondaryHotline.replace(/[^+\d]/g, "")}`;
+
 function Brand() {
   return (
     <a className="brand" href="#hero" aria-label="Xeho247 – Về đầu trang">
       <picture>
         <source srcSet="/images/logo-96.webp" type="image/webp" />
-        <img src="/images/logo-96.png" width="48" height="48" alt="" decoding="async" />
+        <img
+          className="brand-logo"
+          src="/images/logo-96.png"
+          width="48"
+          height="48"
+          alt="Logo Xeho247"
+          loading="eager"
+          decoding="async"
+        />
       </picture>
       <span>Xeho<span className="brand-number">247</span></span>
     </a>
@@ -82,46 +80,90 @@ function Navbar() {
     >
       <div className="container-shell nav-shell">
         <Brand />
-        <button
-          className="nav-toggle"
-          type="button"
-          ref={toggle}
-          aria-expanded={open}
-          aria-controls="primary-menu"
-          aria-label={open ? "Đóng menu" : "Mở menu"}
-          onClick={() => setOpen(!open)}
-        >
-          {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
-        </button>
-        <nav id="primary-menu" aria-label="Điều hướng chính" className={open ? "nav-menu is-open" : "nav-menu"}>
-          {navigation.map(({ href, label }) => (
-            <a href={href} key={href} onClick={() => setOpen(false)}>{label}</a>
-          ))}
-          <a href="#booking" className="button button-primary" onClick={() => setOpen(false)}>Đặt tài xế ngay</a>
-        </nav>
+        <div className="header-spotlight">
+          <a
+            href={secondaryHotlineHref}
+            className="header-hotline"
+            aria-label={`Gọi ngay hotline ${contact.secondaryHotline}`}
+          >
+            <span className="header-hotline-dot" aria-hidden="true" />
+            <Phone size={17} aria-hidden="true" />
+            <span className="header-hotline-text">
+              <span className="header-hotline-label">Hotline 24/7</span>
+              <strong>{contact.secondaryHotline}</strong>
+            </span>
+          </a>
+          <a href="#booking" className="header-booking-cta">
+            <CarFront size={16} aria-hidden="true" />
+            <span>Đặt tài xế ngay</span>
+          </a>
+        </div>
+        <div className="nav-right">
+          <nav id="primary-menu" aria-label="Điều hướng chính" className={open ? "nav-menu is-open" : "nav-menu"}>
+            {navigation.map(({ href, label }) => (
+              <a href={href} key={href} onClick={() => setOpen(false)}>{label}</a>
+            ))}
+            <a
+              href="#booking"
+              className="button button-primary nav-booking-compact"
+              onClick={() => setOpen(false)}
+            >
+              <CarFront size={16} aria-hidden="true" />
+              <span>Đặt tài xế ngay</span>
+            </a>
+          </nav>
+          <button
+            className="nav-toggle"
+            type="button"
+            ref={toggle}
+            aria-expanded={open}
+            aria-controls="primary-menu"
+            aria-label={open ? "Đóng menu" : "Mở menu"}
+            onClick={() => setOpen(!open)}
+          >
+            {open ? <X aria-hidden="true" /> : <Menu aria-hidden="true" />}
+          </button>
+        </div>
       </div>
     </header>
   );
 }
 
-function SocialLinks() {
+function HeroContactActions() {
   return (
-    <>
-      {phoneContacts.map(({ number, zaloUrl }, index) => (
-        <a key={index} className="button button-primary" href={zaloUrl} target="_blank" rel="noopener noreferrer">
-          <span className="size-6 shrink-0"><ZaloIcon /></span>
-          <span>Zalo {number}</span>
+    <div className="hero-actions">
+      <div className="hero-phone-grid">
+        {phoneContacts.map(({ number, zaloUrl }, index) => (
+          <a
+            key={number}
+            className="hero-phone-cta"
+            href={zaloUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Nhắn Zalo ${number}`}
+          >
+            <span className="hero-phone-icon" aria-hidden="true"><ZaloIcon /></span>
+            <span className="hero-phone-meta">
+              <span className="hero-phone-tag">
+                {index === 0 ? "Zalo điều phối 1 · 24/7" : "Zalo điều phối 2 · 24/7"}
+              </span>
+              <strong className="hero-phone-number">{number}</strong>
+            </span>
+          </a>
+        ))}
+      </div>
+      <div className="hero-social-row">
+        <span className="hero-social-caption">Kênh khác:</span>
+        <a className="button button-outline hero-social-pill" href={contact.facebookUrl} target="_blank" rel="noopener noreferrer">
+          <span className="size-4"><FacebookIcon /></span>
+          Facebook
         </a>
-      ))}
-      <a className="button button-outline" href={contact.facebookUrl} target="_blank" rel="noopener noreferrer">
-        <span className="size-5"><FacebookIcon /></span>
-        Facebook
-      </a>
-      <a className="button button-outline" href={contact.tiktokUrl} target="_blank" rel="noopener noreferrer">
-        <span className="size-5"><TikTokIcon /></span>
-        TikTok
-      </a>
-    </>
+        <a className="button button-outline hero-social-pill" href={contact.tiktokUrl} target="_blank" rel="noopener noreferrer">
+          <span className="size-4"><TikTokIcon /></span>
+          TikTok
+        </a>
+      </div>
+    </div>
   );
 }
 
@@ -162,7 +204,7 @@ export function App() {
                   <span>Xế An Toàn — Trọn Chuyến Đi, Trọn An Tâm</span>
                 </h1>
                 <p className="hero-description">Thuê tài xế lái chính xe của bạn (4–16 chỗ số tự động AT &amp; số sàn MT) sau buổi tiệc, đi công tác, ra sân bay hoặc đi tỉnh — có mặt sau 15–20 phút.</p>
-                <div className="contact-grid"><SocialLinks /></div>
+                <HeroContactActions />
               </div>
               <div className="hero-media">
                 <picture>
@@ -191,6 +233,7 @@ export function App() {
         </section>
 
         <BookingSection />
+        <ContactSection />
 
         <section id="services" aria-labelledby="services-title" className="section services">
           <div className="container-shell">
@@ -224,34 +267,6 @@ export function App() {
           </div>
         </section>
 
-        <section id="process" aria-labelledby="process-title" className="section process">
-          <div className="container-shell process-grid">
-            <div>
-              <div className="section-heading" data-reveal="from-start">
-                <p className="section-label"><span aria-hidden="true" /> Quy trình</p>
-                <h2 id="process-title">Đặt tài xế và bàn giao xe</h2>
-              </div>
-              <ol className="steps" data-reveal="step-by-step">
-                {steps.map(({ title, detail }) => (
-                  <li key={title}><h3>{title}</h3><p>{detail}</p></li>
-                ))}
-              </ol>
-            </div>
-            <picture className="process-media-wrap" data-reveal="from-end">
-              <source srcSet="/images/service-handover.webp" type="image/webp" />
-              <img
-                className="section-image process-image object-cover"
-                src="/images/service-handover.jpg"
-                width="960"
-                height="720"
-                alt="Khách hàng trao chìa khóa và kiểm tra bàn giao xe cho tài xế lái hộ Xeho247 tại điểm đón"
-                loading="lazy"
-                decoding="async"
-              />
-            </picture>
-          </div>
-        </section>
-
         <section id="why-us" aria-labelledby="why-title" className="section why-us">
           <div className="container-shell">
             <div className="section-heading" data-reveal="rise">
@@ -269,10 +284,7 @@ export function App() {
           </div>
         </section>
 
-        <ReviewSlider />
-        <ServiceAreaSection />
         <FaqSection />
-        <ContactSection />
       </main>
       <SiteFooter />
       <FloatingContactButtons />

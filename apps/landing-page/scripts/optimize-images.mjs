@@ -11,6 +11,22 @@ const appDir = path.resolve(scriptDir, "..");
 const publicDir = path.join(appDir, "public");
 const imagesDir = path.join(publicDir, "images");
 
+async function fileExists(targetPath) {
+  try {
+    await fs.access(targetPath);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function createCircleMask(size, radius) {
+  const center = size / 2;
+  return Buffer.from(
+    `<svg width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg"><circle cx="${center}" cy="${center}" r="${radius}" fill="#fff"/></svg>`
+  );
+}
+
 async function optimizePhoto({
   fileName,
   width,
@@ -21,6 +37,20 @@ async function optimizePhoto({
   const inputPath = path.join(imagesDir, fileName);
   const inputBuffer = await fs.readFile(inputPath);
   const baseName = path.basename(fileName, path.extname(fileName));
+  const webpPath = path.join(imagesDir, `${baseName}.webp`);
+  const meta = await sharp(inputBuffer).metadata();
+
+  if (
+    (await fileExists(webpPath)) &&
+    (meta.width ?? 0) <= width &&
+    (meta.height ?? 0) <= height &&
+    inputBuffer.length <= 180 * 1024
+  ) {
+    console.log(
+      `[image] ${baseName}: skipped re-encode (already ${meta.width}x${meta.height}, ${(inputBuffer.length / 1024).toFixed(1)}KB)`
+    );
+    return;
+  }
 
   const pipeline = sharp(inputBuffer).resize({
     width,
@@ -29,7 +59,6 @@ async function optimizePhoto({
     withoutEnlargement: true
   });
 
-  const webpPath = path.join(imagesDir, `${baseName}.webp`);
   const webpInfo = await pipeline
     .clone()
     .webp({ quality: webpQuality, effort: 5 })
@@ -48,39 +77,78 @@ async function optimizePhoto({
 async function generateLogosAndFavicons() {
   const logoPath = path.join(imagesDir, "logo.jpg");
   const logoBuffer = await fs.readFile(logoPath);
+  const logoMeta = await sharp(logoBuffer).metadata();
 
-  // Small 2x retina logo for header & footer (displayed at 48x48)
-  await sharp(logoBuffer)
-    .resize(96, 96, { fit: "cover" })
-    .webp({ quality: 86, effort: 5 })
+  // Crisp 2x retina circular logo for header & footer (displayed up to 48x48)
+  // Outer metallic ring sits at ~95.9% radius; 47.4/48 (98.75%) mask preserves full rim + glow with zero corner seams.
+  const logo96Mask = createCircleMask(96, 47.4);
+  const logo96Pipeline = sharp(logoBuffer)
+    .resize(96, 96, { fit: "cover", kernel: sharp.kernel.lanczos3 })
+    .sharpen({ sigma: 0.6, m1: 0.8, m2: 1.5 })
+    .ensureAlpha()
+    .composite([{ input: logo96Mask, blend: "dest-in" }]);
+
+  const logo96Webp = await logo96Pipeline
+    .clone()
+    .webp({ quality: 90, alphaQuality: 100, effort: 6 })
     .toFile(path.join(imagesDir, "logo-96.webp"));
 
-  await sharp(logoBuffer)
-    .resize(96, 96, { fit: "cover" })
-    .png({ compressionLevel: 9, palette: true })
+  const logo96Png = await logo96Pipeline
+    .clone()
+    .png({ compressionLevel: 9 })
     .toFile(path.join(imagesDir, "logo-96.png"));
 
-  // Re-optimize full logo.jpg for Schema.org (512x512)
-  await sharp(logoBuffer)
-    .resize(512, 512, { fit: "cover", withoutEnlargement: true })
-    .jpeg({ quality: 84, mozjpeg: true, progressive: true })
-    .toFile(logoPath);
+  // Preserve master 512x512 logo.jpg without generational re-compression if already within size & budget
+  if (
+    (logoMeta.width ?? 0) > 512 ||
+    (logoMeta.height ?? 0) > 512 ||
+    logoBuffer.length > 160 * 1024
+  ) {
+    const info = await sharp(logoBuffer)
+      .resize(512, 512, { fit: "cover", withoutEnlargement: true, kernel: sharp.kernel.lanczos3 })
+      .jpeg({ quality: 90, mozjpeg: true, progressive: true })
+      .toFile(logoPath);
+    console.log(`[image] logo.jpg re-encoded: ${(info.size / 1024).toFixed(1)}KB (${info.width}x${info.height})`);
+  } else {
+    console.log(
+      `[image] logo.jpg preserved untouched: ${(logoBuffer.length / 1024).toFixed(1)}KB (${logoMeta.width}x${logoMeta.height})`
+    );
+  }
 
-  const iconTargets = [
-    { file: "favicon-32x32.png", size: 32 },
-    { file: "apple-touch-icon.png", size: 180 },
-    { file: "favicon-192x192.png", size: 192 },
-    { file: "favicon-512x512.png", size: 512 }
+  // Browser tab favicon: circular transparent badge so it looks clean on both light & dark tabs
+  const favicon32Mask = createCircleMask(32, 15.4);
+  await sharp(logoBuffer)
+    .resize(32, 32, { fit: "cover", kernel: sharp.kernel.lanczos3 })
+    .sharpen({ sigma: 0.55, m1: 0.7, m2: 1.4 })
+    .ensureAlpha()
+    .composite([{ input: favicon32Mask, blend: "dest-in" }])
+    .png({ compressionLevel: 9 })
+    .toFile(path.join(publicDir, "favicon-32x32.png"));
+
+  // Opaque icons for Apple Touch Icon (iOS applies squircle mask) and PWA manifest ("purpose": "any")
+  const opaqueIconTargets = [
+    { file: "apple-touch-icon.png", size: 180, sharpen: true },
+    { file: "favicon-192x192.png", size: 192, sharpen: true },
+    { file: "favicon-512x512.png", size: 512, sharpen: false }
   ];
 
-  for (const { file, size } of iconTargets) {
-    await sharp(logoBuffer)
-      .resize(size, size, { fit: "cover" })
+  for (const { file, size, sharpen } of opaqueIconTargets) {
+    let pipeline = sharp(logoBuffer).resize(size, size, {
+      fit: "cover",
+      withoutEnlargement: true,
+      kernel: sharp.kernel.lanczos3
+    });
+    if (sharpen) {
+      pipeline = pipeline.sharpen({ sigma: 0.5, m1: 0.6, m2: 1.2 });
+    }
+    await pipeline
       .png({ compressionLevel: 9 })
       .toFile(path.join(publicDir, file));
   }
 
-  console.log("[image] generated logo-96.{webp,png} and favicon set");
+  console.log(
+    `[image] generated logo-96.webp (${(logo96Webp.size / 1024).toFixed(1)}KB), logo-96.png (${(logo96Png.size / 1024).toFixed(1)}KB) and favicon set`
+  );
 }
 
 async function generateOgImage() {
@@ -95,12 +163,18 @@ async function generateOgImage() {
     .resize(rightWidth, height, { fit: "cover", position: "attention" })
     .toBuffer();
 
-  const logoCircleMask = Buffer.from(
-    `<svg width="78" height="78" xmlns="http://www.w3.org/2000/svg"><circle cx="39" cy="39" r="38" fill="#fff"/></svg>`
-  );
+  // Circular badge for OG card (92x92): mask at 45.2/46 (98.3%) keeps full metallic rim + glow with zero square seams
+  const ogLogoSize = 92;
+  const ogLogoLeft = 56;
+  const ogLogoTop = 52;
+  const ogLogoCx = ogLogoLeft + ogLogoSize / 2;
+  const ogLogoCy = ogLogoTop + ogLogoSize / 2;
+  const logoCircleMask = createCircleMask(ogLogoSize, 45.2);
 
   const logoRounded = await sharp(logoBuffer)
-    .resize(78, 78, { fit: "cover" })
+    .resize(ogLogoSize, ogLogoSize, { fit: "cover", kernel: sharp.kernel.lanczos3 })
+    .sharpen({ sigma: 0.55, m1: 0.7, m2: 1.3 })
+    .ensureAlpha()
     .composite([{ input: logoCircleMask, blend: "dest-in" }])
     .png()
     .toBuffer();
@@ -119,16 +193,21 @@ async function generateOgImage() {
           <stop offset="0%" stop-color="#ff8a39" stop-opacity="0.22" />
           <stop offset="100%" stop-color="#11100f" stop-opacity="0" />
         </radialGradient>
+        <radialGradient id="badgeAura" cx="50%" cy="50%" r="50%">
+          <stop offset="55%" stop-color="#ff8a39" stop-opacity="0.32" />
+          <stop offset="82%" stop-color="#ff8a39" stop-opacity="0.10" />
+          <stop offset="100%" stop-color="#11100f" stop-opacity="0" />
+        </radialGradient>
       </defs>
 
       <rect width="${width}" height="${height}" fill="url(#bgFade)" />
       <rect width="760" height="${height}" fill="url(#warmGlow)" />
       <rect x="0" y="0" width="8" height="${height}" fill="#ff8a39" />
 
-      <circle cx="95" cy="95" r="41" fill="none" stroke="#ff8a39" stroke-width="2" opacity="0.85" />
+      <circle cx="${ogLogoCx}" cy="${ogLogoCy}" r="58" fill="url(#badgeAura)" />
 
-      <text x="152" y="90" font-family="Segoe UI, Arial, sans-serif" font-size="34" font-weight="800" fill="#fff4eb">Xeho<tspan fill="#ff8a39">247</tspan></text>
-      <text x="152" y="118" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" letter-spacing="1.5" fill="#cbbfb5">WWW.XEHO247.COM</text>
+      <text x="166" y="94" font-family="Segoe UI, Arial, sans-serif" font-size="36" font-weight="800" fill="#fff4eb">Xeho<tspan fill="#ff8a39">247</tspan></text>
+      <text x="166" y="122" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" letter-spacing="1.5" fill="#cbbfb5">WWW.XEHO247.COM</text>
 
       <rect x="56" y="164" width="276" height="36" rx="18" fill="#ff8a39" fill-opacity="0.16" stroke="#ff8a39" stroke-opacity="0.55" />
       <circle cx="78" cy="182" r="5" fill="#ff8a39" />
@@ -158,9 +237,9 @@ async function generateOgImage() {
     .composite([
       { input: rightPhoto, left: width - rightWidth, top: 0 },
       { input: overlaySvg, left: 0, top: 0 },
-      { input: logoRounded, left: 56, top: 56 }
+      { input: logoRounded, left: ogLogoLeft, top: ogLogoTop }
     ])
-    .jpeg({ quality: 84, mozjpeg: true, progressive: true })
+    .jpeg({ quality: 86, mozjpeg: true, progressive: true })
     .toFile(ogPath);
 
   console.log(`[image] og-xeho247.jpg: ${(info.size / 1024).toFixed(1)}KB (${info.width}x${info.height})`);

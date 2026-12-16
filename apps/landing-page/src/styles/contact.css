@@ -1,6 +1,5 @@
 .section.contact-section {
   background: radial-gradient(ellipse at 18% 12%, var(--orange-tint), transparent 62%), var(--ink);
-  padding-block-end: max(clamp(3.25rem, 7vw, 6.4rem), var(--contact-button-size) + var(--contact-bottom-offset) + .5rem);
 }
 
 .contact-section-grid {

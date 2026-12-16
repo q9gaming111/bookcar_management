@@ -13,6 +13,9 @@ export const OG_IMAGE_WIDTH = 1200;
 export const OG_IMAGE_HEIGHT = 630;
 export const OG_IMAGE_ALT = "Xeho247 — Dịch vụ lái xe hộ 24/7 tại TP.HCM và các tỉnh lân cận";
 export const LOGO_IMAGE_PATH = "/images/logo.jpg";
+export const LOGO_IMAGE_WIDTH = 512;
+export const LOGO_IMAGE_HEIGHT = 512;
+export const LOGO_IMAGE_ALT = "Logo Xeho247";
 export const HERO_IMAGE_PATH = "/images/top_banner.jpg";
 
 export const serviceOfferCatalog = [
@@ -90,7 +93,15 @@ export function buildJsonLd(siteUrl: string, contactConfig: ContactConfig) {
         alternateName: [...BRAND_ALTERNATE_NAMES],
         description: PAGE_DESCRIPTION,
         url: canonicalUrl,
-        logo: `${origin}${LOGO_IMAGE_PATH}`,
+        logo: {
+          "@type": "ImageObject",
+          "@id": `${canonicalUrl}#logo`,
+          url: `${origin}${LOGO_IMAGE_PATH}`,
+          contentUrl: `${origin}${LOGO_IMAGE_PATH}`,
+          width: LOGO_IMAGE_WIDTH,
+          height: LOGO_IMAGE_HEIGHT,
+          caption: `${SITE_NAME} — Dịch vụ lái xe hộ 24/7`
+        },
         image: [`${origin}${OG_IMAGE_PATH}`, `${origin}${HERO_IMAGE_PATH}`],
         telephone: phones[0],
         priceRange: "$$",

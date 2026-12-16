@@ -6,6 +6,9 @@
     <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#11100f" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
     <title>404 — Không tìm thấy trang | Xeho247</title>
     <style>
       :root {
@@ -36,6 +39,34 @@
         border-radius: 1.1rem;
         background: var(--card);
         text-align: center;
+      }
+      .brand-mark {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.65rem;
+        min-height: 0;
+        padding: 0;
+        margin-bottom: 1.1rem;
+        color: var(--text);
+        font-size: 1.4rem;
+        font-weight: 800;
+        letter-spacing: -0.04em;
+        text-decoration: none;
+      }
+      .brand-mark .brand-accent {
+        color: var(--orange);
+      }
+      .brand-logo {
+        display: block;
+        width: 56px;
+        height: 56px;
+        aspect-ratio: 1 / 1;
+        border: 1px solid #ff8a3959;
+        border-radius: 50%;
+        object-fit: cover;
+        background: #0a0b10;
+        box-shadow: 0 0 0 1px #ffffff14, 0 6px 18px -4px #ff8a3966;
       }
       .code {
         margin: 0;
@@ -86,6 +117,13 @@
   </head>
   <body>
     <main>
+      <a class="brand-mark" href="/" aria-label="Xeho247 – Về trang chủ">
+        <picture>
+          <source srcset="/images/logo-96.webp" type="image/webp" />
+          <img class="brand-logo" src="/images/logo-96.png" width="56" height="56" alt="Logo Xeho247" decoding="async" />
+        </picture>
+        <span class="brand-text">Xeho<span class="brand-accent">247</span></span>
+      </a>
       <p class="code">Lỗi 404 · Xeho247</p>
       <h1>Không tìm thấy trang này</h1>
       <p>Đường dẫn bạn truy cập không tồn tại hoặc đã thay đổi. Quay lại trang chủ Xeho247 để đặt tài xế lái xe hộ 24/7 tại TP.HCM và các tỉnh lân cận.</p>

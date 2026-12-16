@@ -4,13 +4,10 @@ import { FacebookIcon, TikTokIcon, ZaloIcon } from "./SocialIcons";
 
 const navigation = [
   { href: "#booking", label: "Đặt xe" },
-  { href: "#services", label: "Dịch vụ" },
-  { href: "#process", label: "Quy trình" },
-  { href: "#why-us", label: "Cam kết" },
-  { href: "#reviews", label: "Đánh giá" },
-  { href: "#service-areas", label: "Khu vực" },
-  { href: "#faq", label: "Câu hỏi" },
   { href: "#contact", label: "Liên hệ" },
+  { href: "#services", label: "Dịch vụ" },
+  { href: "#why-us", label: "Cam kết" },
+  { href: "#faq", label: "Câu hỏi" },
 ];
 
 const hotlines = [contact.hotline, contact.secondaryHotline]
@@ -26,7 +23,15 @@ export function SiteFooter() {
             <a className="brand" href="#hero" aria-label="Xeho247 – Về đầu trang">
               <picture>
                 <source srcSet="/images/logo-96.webp" type="image/webp" />
-                <img src="/images/logo-96.png" width="48" height="48" alt="" loading="lazy" decoding="async" />
+                <img
+                  className="brand-logo"
+                  src="/images/logo-96.png"
+                  width="48"
+                  height="48"
+                  alt="Logo Xeho247"
+                  loading="lazy"
+                  decoding="async"
+                />
               </picture>
               <span>Xeho<span className="brand-number">247</span></span>
             </a>

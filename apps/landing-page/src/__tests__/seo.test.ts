@@ -6,8 +6,15 @@ import { resolveContactConfig } from "../config/contact-defaults";
 import {
   buildJsonLd,
   DEFAULT_SITE_URL,
+  HERO_IMAGE_PATH,
+  LOGO_IMAGE_HEIGHT,
+  LOGO_IMAGE_PATH,
+  LOGO_IMAGE_WIDTH,
   normalizeSiteUrl,
+  OG_IMAGE_ALT,
+  OG_IMAGE_HEIGHT,
   OG_IMAGE_PATH,
+  OG_IMAGE_WIDTH,
   PAGE_DESCRIPTION,
   PAGE_TITLE,
   serializeJsonLd,
@@ -18,6 +25,7 @@ import { render } from "../entry-server";
 
 const testDir = path.dirname(fileURLToPath(import.meta.url));
 const appDir = path.resolve(testDir, "../..");
+const publicDir = path.join(appDir, "public");
 const distDir = path.join(appDir, "dist");
 const hasDistBuild = fs.existsSync(path.join(distDir, "index.html"));
 
@@ -63,6 +71,19 @@ describe("landing-page SEO configuration and JSON-LD", () => {
     const faqPage = jsonLd["@graph"].find((node) => node["@type"] === "FAQPage");
 
     expect(website?.url).toBe("https://www.xeho247.com/");
+    expect(business?.logo).toEqual(
+      expect.objectContaining({
+        "@type": "ImageObject",
+        url: `https://www.xeho247.com${LOGO_IMAGE_PATH}`,
+        contentUrl: `https://www.xeho247.com${LOGO_IMAGE_PATH}`,
+        width: LOGO_IMAGE_WIDTH,
+        height: LOGO_IMAGE_HEIGHT
+      })
+    );
+    expect(business?.image).toEqual([
+      `https://www.xeho247.com${OG_IMAGE_PATH}`,
+      `https://www.xeho247.com${HERO_IMAGE_PATH}`
+    ]);
     expect(business?.telephone).toBe("+84819062262");
     expect(business?.address).not.toHaveProperty("streetAddress");
     expect(business?.areaServed).toEqual(
@@ -92,7 +113,7 @@ describe("landing-page SEO configuration and JSON-LD", () => {
     expect(JSON.parse(serialized)).toEqual({ sample: "</script>" });
   });
 
-  it("SSR renders complete HTML with valid heading hierarchy, service areas and FAQ", () => {
+  it("SSR renders complete HTML with valid heading hierarchy, section ordering, spotlight hotline, booking selects and FAQ", () => {
     const html = render();
     const levels = extractHeadingLevels(html);
 
@@ -104,12 +125,101 @@ describe("landing-page SEO configuration and JSON-LD", () => {
 
     const h1Match = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
     expect(h1Match?.[1].toLowerCase()).toContain("lái xe hộ");
-    expect(html).toContain('id="service-areas"');
-    expect(html).toContain('id="faq"');
+
+    expect(html).not.toContain('id="process"');
+    expect(html).not.toContain('id="service-areas"');
+    expect(html).not.toContain('id="reviews"');
+
+    const bookingIndex = html.indexOf('id="booking"');
+    const contactIndex = html.indexOf('id="contact"');
+    const servicesIndex = html.indexOf('id="services"');
+    const whyUsIndex = html.indexOf('id="why-us"');
+    const faqIndex = html.indexOf('id="faq"');
+
+    expect(bookingIndex).toBeGreaterThan(-1);
+    expect(contactIndex).toBeGreaterThan(bookingIndex);
+    expect(servicesIndex).toBeGreaterThan(contactIndex);
+    expect(whyUsIndex).toBeGreaterThan(servicesIndex);
+    expect(faqIndex).toBeGreaterThan(whyUsIndex);
+
+    expect(html).toContain('href="tel:0964344322"');
+
+    const brandIndex = html.indexOf('class="brand"');
+    const spotlightIndex = html.indexOf('class="header-spotlight"');
+    const spotlightHotlineIndex = html.indexOf('class="header-hotline"');
+    const spotlightBookingIndex = html.indexOf('class="header-booking-cta"');
+    const primaryMenuIndex = html.indexOf('id="primary-menu"');
+    expect(brandIndex).toBeGreaterThan(-1);
+    expect(spotlightIndex).toBeGreaterThan(brandIndex);
+    expect(spotlightHotlineIndex).toBeGreaterThan(spotlightIndex);
+    expect(spotlightBookingIndex).toBeGreaterThan(spotlightHotlineIndex);
+    expect(primaryMenuIndex).toBeGreaterThan(spotlightBookingIndex);
+
+    const webpLogoMatches = html.match(/<source[^>]+srcSet="\/images\/logo-96\.webp"[^>]+type="image\/webp"/gi) ?? [];
+    const pngLogoMatches = html.match(/<img[^>]+src="\/images\/logo-96\.png"[^>]*>/gi) ?? [];
+    expect(webpLogoMatches).toHaveLength(2);
+    expect(pngLogoMatches).toHaveLength(2);
+    for (const imgTag of pngLogoMatches) {
+      expect(imgTag).toContain('width="48"');
+      expect(imgTag).toContain('height="48"');
+      expect(imgTag).toContain('alt="Logo Xeho247"');
+    }
+
+    expect(html).toContain('name="serviceType"');
+    expect(html).toContain("Chọn loại dịch vụ...");
+    expect(html).toContain("Lái hộ sau tiệc");
+    expect(html).toContain("Lái hộ nội thành");
+    expect(html).toContain("Lái hộ đi tỉnh");
+    expect(html).toContain("Giao nhận xe hộ");
+
+    expect(html).toContain('name="vehicleType"');
+    expect(html).toContain("Chọn loại xe...");
+    expect(html).toContain("Xe 4–5 chỗ (Số tự động AT)");
+    expect(html).toContain("Xe 4–5 chỗ (Số sàn MT)");
+    expect(html).toContain("Xe 7 chỗ / Bán tải (Số tự động AT)");
+    expect(html).toContain("Xe 7 chỗ / Bán tải (Số sàn MT)");
+    expect(html).toContain("Xe 16 chỗ");
+
+    expect(html).toContain('name="serviceTime"');
+    expect(html).toContain("Đặt ngay (15–20 phút)");
+    expect(html).toContain("Trong hôm nay");
+    expect(html).toContain("Đặt lịch trước");
+
+    const serviceTypeIndex = html.indexOf('name="serviceType"');
+    const vehicleTypeIndex = html.indexOf('name="vehicleType"');
+    const serviceTimeIndex = html.indexOf('name="serviceTime"');
+    const pickupIndex = html.indexOf('name="pickup"');
+    expect(serviceTypeIndex).toBeGreaterThan(-1);
+    expect(vehicleTypeIndex).toBeGreaterThan(serviceTypeIndex);
+    expect(serviceTimeIndex).toBeGreaterThan(vehicleTypeIndex);
+    expect(pickupIndex).toBeGreaterThan(serviceTimeIndex);
 
     for (const item of faqItems) {
       expect(html).toContain(item.question);
     }
+  });
+
+  it("renders public/404.html with responsive logo and single-child Xeho247 wordmark inside .brand-mark", () => {
+    const notFoundHtml = fs.readFileSync(path.join(publicDir, "404.html"), "utf8");
+
+    expect(notFoundHtml).toContain('srcset="/images/logo-96.webp"');
+    expect(notFoundHtml).toContain('src="/images/logo-96.png"');
+    expect(notFoundHtml).toContain('alt="Logo Xeho247"');
+    expect(notFoundHtml).toContain(".brand-mark .brand-accent");
+    expect(notFoundHtml).not.toMatch(/\.brand-mark\s+span\s*\{/);
+
+    const brandMarkMatch = notFoundHtml.match(/<a[^>]+class="brand-mark"[^>]*>([\s\S]*?)<\/a>/i);
+    expect(brandMarkMatch).not.toBeNull();
+    const brandMarkInner = brandMarkMatch![1];
+
+    expect(brandMarkInner).toContain('<span class="brand-text">Xeho<span class="brand-accent">247</span></span>');
+    expect(brandMarkInner).not.toContain("Xeho<span>247</span>");
+
+    const withoutPictureAndWordmark = brandMarkInner
+      .replace(/<picture>[\s\S]*?<\/picture>/i, "")
+      .replace('<span class="brand-text">Xeho<span class="brand-accent">247</span></span>', "")
+      .trim();
+    expect(withoutPictureAndWordmark).toBe("");
   });
 });
 
@@ -122,7 +232,15 @@ describe.skipIf(!hasDistBuild)("landing-page built dist/ SEO artifacts", () => {
     expect(html).toContain('name="robots"');
     expect(html).toContain('property="og:url" content="https://www.xeho247.com/"');
     expect(html).toContain(`property="og:image" content="https://www.xeho247.com${OG_IMAGE_PATH}"`);
+    expect(html).toContain(`property="og:image:width" content="${OG_IMAGE_WIDTH}"`);
+    expect(html).toContain(`property="og:image:height" content="${OG_IMAGE_HEIGHT}"`);
+    expect(html).toContain(`property="og:image:alt" content="${OG_IMAGE_ALT}"`);
     expect(html).toContain('name="twitter:card" content="summary_large_image"');
+    expect(html).toContain(`name="twitter:image" content="https://www.xeho247.com${OG_IMAGE_PATH}"`);
+    expect(html).toContain(`name="twitter:image:alt" content="${OG_IMAGE_ALT}"`);
+    expect(html).toContain('rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png"');
+    expect(html).toContain('rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png"');
+    expect(html).toContain('rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"');
     expect(html).toContain('rel="preload" as="image" href="/images/top_banner.webp"');
     expect(html).toContain('rel="manifest" href="/site.webmanifest"');
     expect(html).toContain("<main id=\"main\"");
@@ -131,6 +249,15 @@ describe.skipIf(!hasDistBuild)("landing-page built dist/ SEO artifacts", () => {
     expect(jsonLdMatch).not.toBeNull();
     const parsed = JSON.parse(jsonLdMatch![1]);
     expect(parsed["@graph"]).toHaveLength(3);
+    const parsedBusiness = parsed["@graph"].find((node: { "@type"?: string }) => node["@type"] === "LocalBusiness");
+    expect(parsedBusiness?.logo).toEqual(
+      expect.objectContaining({
+        "@type": "ImageObject",
+        url: `https://www.xeho247.com${LOGO_IMAGE_PATH}`,
+        width: LOGO_IMAGE_WIDTH,
+        height: LOGO_IMAGE_HEIGHT
+      })
+    );
   });
 
   it("emits robots.txt, sitemap.xml, site.webmanifest, 404.html and optimized images", () => {
@@ -143,15 +270,53 @@ describe.skipIf(!hasDistBuild)("landing-page built dist/ SEO artifacts", () => {
 
     const manifest = JSON.parse(fs.readFileSync(path.join(distDir, "site.webmanifest"), "utf8"));
     expect(manifest.short_name).toBe("Xeho247");
-    expect(manifest.icons.length).toBeGreaterThanOrEqual(2);
+    expect(manifest.icons).toEqual([
+      {
+        src: "/favicon-192x192.png",
+        sizes: "192x192",
+        type: "image/png",
+        purpose: "any"
+      },
+      {
+        src: "/favicon-512x512.png",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "any"
+      }
+    ]);
+    for (const icon of manifest.icons) {
+      expect(icon.purpose).toBe("any");
+      expect(icon.purpose).not.toContain("maskable");
+    }
 
     const notFoundHtml = fs.readFileSync(path.join(distDir, "404.html"), "utf8");
     expect(notFoundHtml).toContain('name="robots" content="noindex, nofollow"');
+    expect(notFoundHtml).toContain('href="/favicon-32x32.png"');
+    expect(notFoundHtml).toContain('href="/apple-touch-icon.png"');
+    expect(notFoundHtml).toContain('srcset="/images/logo-96.webp"');
+    expect(notFoundHtml).toContain('src="/images/logo-96.png"');
 
     const distImagesDir = path.join(distDir, "images");
     expect(fs.existsSync(path.join(distImagesDir, "og-xeho247.jpg"))).toBe(true);
     expect(fs.existsSync(path.join(distImagesDir, "top_banner.webp"))).toBe(true);
     expect(fs.existsSync(path.join(distImagesDir, "hero-driver.jpg"))).toBe(false);
+
+    const syncedBrandAssets = [
+      "favicon-32x32.png",
+      "favicon-192x192.png",
+      "favicon-512x512.png",
+      "apple-touch-icon.png",
+      "images/logo.jpg",
+      "images/logo-96.webp",
+      "images/logo-96.png",
+      "images/og-xeho247.jpg",
+      "404.html"
+    ];
+    for (const relPath of syncedBrandAssets) {
+      const publicBuf = fs.readFileSync(path.join(publicDir, relPath));
+      const distBuf = fs.readFileSync(path.join(distDir, relPath));
+      expect(distBuf.equals(publicBuf), `${relPath} in dist/ is out of sync with public/`).toBe(true);
+    }
 
     for (const file of fs.readdirSync(distImagesDir)) {
       const sizeBytes = fs.statSync(path.join(distImagesDir, file)).size;

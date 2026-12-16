@@ -6,71 +6,6 @@
   line-height: 1.65;
 }
 
-.service-areas {
-  background: var(--ink);
-}
-
-.service-area-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: clamp(.95rem, 2.4vw, 1.5rem);
-}
-
-.service-area-card {
-  display: flex;
-  flex-direction: column;
-  gap: .95rem;
-  padding: clamp(1.1rem, 2.4vw, 1.55rem);
-  border: 1px solid var(--border);
-  border-radius: 1rem;
-  background: var(--card);
-}
-
-.service-area-header {
-  display: flex;
-  align-items: center;
-  gap: .8rem;
-}
-
-.service-area-header .feature-icon {
-  margin-bottom: 0;
-}
-
-.service-area-eta {
-  margin-top: .2rem;
-  color: var(--orange);
-  font-size: .84rem;
-  font-weight: 700;
-}
-
-.service-area-desc {
-  color: var(--muted);
-  font-size: .94rem;
-  line-height: 1.58;
-}
-
-.service-area-list {
-  display: grid;
-  gap: .55rem;
-  padding-top: .85rem;
-  border-top: 1px solid var(--border);
-}
-
-.service-area-list li {
-  display: flex;
-  align-items: flex-start;
-  gap: .55rem;
-  color: var(--text);
-  font-size: .92rem;
-  line-height: 1.48;
-}
-
-.service-area-list svg {
-  flex: none;
-  margin-top: .2rem;
-  color: var(--orange);
-}
-
 .faq-section {
   background: var(--surface);
 }
@@ -138,10 +73,6 @@
 }
 
 @media (max-width: 58rem) {
-  .service-area-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .faq-shell {
     grid-template-columns: minmax(0, 1fr);
   }
