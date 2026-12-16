@@ -88,7 +88,7 @@ npm run preview -w @bookcar/landing-page  # http://localhost:4175
 
 Landing page đã có sẵn domain mặc định `https://www.xeho247.com`, hai hotline và liên kết Zalo, Facebook, TikTok mặc định. Để ghi đè khi chạy cục bộ, sao chép `apps/landing-page/.env.example` thành `apps/landing-page/.env.local` rồi đặt các biến cần đổi trong số `VITE_SITE_URL`, `VITE_HOTLINE`, `VITE_SECONDARY_HOTLINE`, `VITE_ZALO_URL`, `VITE_FACEBOOK_URL` và `VITE_TIKTOK_URL`. Mỗi liên kết Zalo được tạo từ hotline tương ứng. Có thể ghi đè liên kết của hotline chính bằng `VITE_ZALO_URL`.
 
-Lệnh `npm run build:landing` thực hiện build client, prerender HTML tĩnh (SSG) vào `apps/landing-page/dist/index.html` và tự động sinh `robots.txt`, `sitemap.xml`, `site.webmanifest` cùng dữ liệu cấu trúc JSON-LD (`WebSite`, `LocalBusiness`, `FAQPage`).
+Lệnh `npm run build:landing` thực hiện build client, prerender HTML tĩnh (SSG) vào `apps/landing-page/dist/index.html` và tự động sinh `robots.txt`, `sitemap.xml`, `site.webmanifest` cùng dữ liệu cấu trúc JSON-LD (`WebSite`, `Organization`, `FAQPage`).
 
 ### Deploy riêng lên Vercel
 

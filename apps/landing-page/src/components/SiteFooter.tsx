@@ -38,7 +38,7 @@ export function SiteFooter() {
             <p className="site-footer-description">Dịch vụ đặt tài xế lái xe hộ 24/7 — XẾ AN TOÀN · Trọn Chuyến Đi - Trọn An Tâm.</p>
             <p className="site-footer-area">
               <MapPin size={18} aria-hidden="true" />
-              <span>TP.HCM và các tỉnh lân cận</span>
+              <span>Phục vụ toàn quốc 24/7</span>
             </p>
             <div className="site-footer-socials">
               <a href="#contact" aria-label="Zalo – Chọn số liên hệ Xeho247"><ZaloIcon /></a>
@@ -69,7 +69,7 @@ export function SiteFooter() {
                 </div>
               </li>
               <li><Clock3 size={18} aria-hidden="true" /><span>Hoạt động 24/7, kể cả đêm khuya &amp; ngày lễ</span></li>
-              <li><ShieldCheck size={18} aria-hidden="true" /><span>Điều phối tài xế có mặt trong 15–20 phút</span></li>
+              <li><ShieldCheck size={18} aria-hidden="true" /><span>Điều phối nhanh 15–20 phút tại các đô thị lớn</span></li>
             </ul>
           </div>
         </div>

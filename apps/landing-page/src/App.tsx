@@ -34,7 +34,7 @@ const commitments = [
   { Icon: ShieldCheck, title: "GPLX được xác minh", detail: "Kiểm tra giấy phép lái xe hạng B1, B2, C và D trước khi phân công." },
   { Icon: CarFront, title: "Thành thạo xe 4–16 chỗ", detail: "Tài xế thành thạo cả xe số tự động (AT) và xe số sàn (MT)." },
   { Icon: ClipboardCheck, title: "Bàn giao có biên bản", detail: "Ghi nhận tình trạng xe khi nhận và trả, kèm ảnh để đối chiếu." },
-  { Icon: Clock3, title: "Có mặt trong 15–20 phút", detail: "Phục vụ 24/7, báo giá trước chuyến đi, không có phụ phí ẩn." },
+  { Icon: Clock3, title: "Điều phối nhanh 24/7", detail: "Có mặt 15–20 phút tại các đô thị lớn, báo giờ đón và báo giá rõ ràng trước chuyến đi, không có phụ phí ẩn." },
 ];
 
 const phoneContacts = [
@@ -198,12 +198,12 @@ export function App() {
           <div className="container-shell">
             <div className="hero-grid">
               <div className="hero-copy">
-                <p className="section-label"><span aria-hidden="true" /> Xeho247 · Phục vụ 24/7 tại TP.HCM &amp; tỉnh lân cận</p>
+                <p className="section-label"><span aria-hidden="true" /> Xeho247 · Phục vụ 24/7 trên toàn quốc</p>
                 <h1 id="hero-title">
-                  Dịch vụ lái xe hộ TP.HCM 24/7<br />
+                  Dịch vụ lái xe hộ toàn quốc 24/7<br />
                   <span>Xế An Toàn — Trọn Chuyến Đi, Trọn An Tâm</span>
                 </h1>
-                <p className="hero-description">Thuê tài xế lái chính xe của bạn (4–16 chỗ số tự động AT &amp; số sàn MT) sau buổi tiệc, đi công tác, ra sân bay hoặc đi tỉnh — có mặt sau 15–20 phút.</p>
+                <p className="hero-description">Thuê tài xế lái chính xe của bạn (4–16 chỗ số tự động AT &amp; số sàn MT) sau buổi tiệc, đi công tác, ra sân bay hoặc đi tỉnh trên toàn quốc — điều phối nhanh 24/7, có mặt sau 15–20 phút tại các đô thị lớn.</p>
                 <HeroContactActions />
               </div>
               <div className="hero-media">
@@ -213,7 +213,7 @@ export function App() {
                     src="/images/top_banner.jpg"
                     width="960"
                     height="960"
-                    alt="Tài xế lái xe hộ Xeho247 mặc đồng phục đen đứng trước ô tô sẵn sàng đón khách tại TP.HCM"
+                    alt="Tài xế lái xe hộ Xeho247 mặc đồng phục đen đứng trước ô tô sẵn sàng đón khách trên toàn quốc"
                     loading="eager"
                     fetchPriority="high"
                     decoding="sync"
@@ -249,7 +249,7 @@ export function App() {
                   src="/images/service-after-party.jpg"
                   width="960"
                   height="720"
-                  alt="Tài xế lái xe hộ đưa khách ngồi ghế sau về nhà an toàn trên đường phố TP.HCM buổi tối"
+                  alt="Tài xế lái xe hộ đưa khách ngồi ghế sau về nhà an toàn trên đường phố buổi tối"
                   loading="lazy"
                   decoding="async"
                 />

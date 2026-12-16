@@ -1,17 +1,17 @@
 import { faqItems } from "../data/faq";
-import { schemaAreaServedNames } from "../data/service-areas";
+import { SCHEMA_COUNTRY_SERVED, schemaAreaServedNames } from "../data/service-areas";
 import type { ContactConfig } from "./contact-defaults";
 
 export const DEFAULT_SITE_URL = "https://www.xeho247.com";
 export const SITE_NAME = "Xeho247";
 export const BRAND_ALTERNATE_NAMES = ["Xế Hộ 247", "Xeho247 - Dịch vụ lái xe hộ 24/7"] as const;
-export const PAGE_TITLE = "Dịch vụ lái xe hộ TP.HCM 24/7 | Thuê tài xế lái hộ Xeho247";
+export const PAGE_TITLE = "Dịch vụ lái xe hộ toàn quốc 24/7 | Thuê tài xế lái hộ Xeho247";
 export const PAGE_DESCRIPTION =
-  "Thuê tài xế lái xe hộ 24/7 tại TP.HCM và tỉnh lân cận. Có mặt sau 15–20 phút, lái thành thạo xe 4–16 chỗ AT/MT, biên bản chụp ảnh 4 góc, báo giá trước.";
+  "Thuê tài xế lái xe hộ 24/7 toàn quốc. Điều phối nhanh 15–20 phút tại các đô thị lớn, lái thạo xe 4–16 chỗ AT/MT, chụp ảnh 4 góc, báo giá trước.";
 export const OG_IMAGE_PATH = "/images/og-xeho247.jpg";
 export const OG_IMAGE_WIDTH = 1200;
 export const OG_IMAGE_HEIGHT = 630;
-export const OG_IMAGE_ALT = "Xeho247 — Dịch vụ lái xe hộ 24/7 tại TP.HCM và các tỉnh lân cận";
+export const OG_IMAGE_ALT = "Xeho247 — Dịch vụ lái xe hộ 24/7 toàn quốc";
 export const LOGO_IMAGE_PATH = "/images/logo.jpg";
 export const LOGO_IMAGE_WIDTH = 512;
 export const LOGO_IMAGE_HEIGHT = 512;
@@ -25,7 +25,7 @@ export const serviceOfferCatalog = [
   },
   {
     name: "Lái hộ nội thành",
-    description: "Đưa đón đi làm, gặp đối tác hoặc ra sân bay Tân Sơn Nhất bằng chính xe của khách."
+    description: "Đưa đón đi làm, gặp đối tác hoặc ra sân bay (Tân Sơn Nhất, Nội Bài, Đà Nẵng...) bằng chính xe của khách."
   },
   {
     name: "Lái hộ đi tỉnh",
@@ -60,7 +60,7 @@ export function toE164VietnamPhone(phone: string): string {
 export function buildJsonLd(siteUrl: string, contactConfig: ContactConfig) {
   const origin = normalizeSiteUrl(siteUrl);
   const canonicalUrl = `${origin}/`;
-  const businessId = `${canonicalUrl}#localbusiness`;
+  const organizationId = `${canonicalUrl}#organization`;
   const websiteId = `${canonicalUrl}#website`;
   const faqId = `${canonicalUrl}#faq`;
 
@@ -83,12 +83,12 @@ export function buildJsonLd(siteUrl: string, contactConfig: ContactConfig) {
         inLanguage: "vi-VN",
         description: PAGE_DESCRIPTION,
         publisher: {
-          "@id": businessId
+          "@id": organizationId
         }
       },
       {
-        "@type": "LocalBusiness",
-        "@id": businessId,
+        "@type": "Organization",
+        "@id": organizationId,
         name: "Xeho247 - Dịch vụ lái xe hộ 24/7",
         alternateName: [...BRAND_ALTERNATE_NAMES],
         description: PAGE_DESCRIPTION,
@@ -104,19 +104,27 @@ export function buildJsonLd(siteUrl: string, contactConfig: ContactConfig) {
         },
         image: [`${origin}${OG_IMAGE_PATH}`, `${origin}${HERO_IMAGE_PATH}`],
         telephone: phones[0],
-        priceRange: "$$",
         address: {
           "@type": "PostalAddress",
-          addressLocality: "Thành phố Hồ Chí Minh",
-          addressRegion: "TP. Hồ Chí Minh",
           addressCountry: "VN"
         },
-        areaServed: schemaAreaServedNames.map((name) => ({
-          "@type": "AdministrativeArea",
-          name
-        })),
-        openingHoursSpecification: [
+        areaServed: [
           {
+            "@type": "Country",
+            name: SCHEMA_COUNTRY_SERVED
+          },
+          ...schemaAreaServedNames.map((name) => ({
+            "@type": "AdministrativeArea",
+            name
+          }))
+        ],
+        contactPoint: phones.map((telephone, index) => ({
+          "@type": "ContactPoint",
+          telephone,
+          contactType: index === 0 ? "customer service" : "reservations",
+          areaServed: "VN",
+          availableLanguage: ["Vietnamese"],
+          hoursAvailable: {
             "@type": "OpeningHoursSpecification",
             dayOfWeek: [
               "Monday",
@@ -130,13 +138,6 @@ export function buildJsonLd(siteUrl: string, contactConfig: ContactConfig) {
             opens: "00:00",
             closes: "23:59"
           }
-        ],
-        contactPoint: phones.map((telephone, index) => ({
-          "@type": "ContactPoint",
-          telephone,
-          contactType: index === 0 ? "customer service" : "reservations",
-          areaServed: "VN",
-          availableLanguage: ["Vietnamese"]
         })),
         sameAs,
         hasOfferCatalog: {
@@ -148,7 +149,13 @@ export function buildJsonLd(siteUrl: string, contactConfig: ContactConfig) {
               "@type": "Service",
               name: service.name,
               description: service.description,
-              areaServed: "Thành phố Hồ Chí Minh và các tỉnh lân cận"
+              provider: {
+                "@id": organizationId
+              },
+              areaServed: {
+                "@type": "Country",
+                name: SCHEMA_COUNTRY_SERVED
+              }
             }
           }))
         }

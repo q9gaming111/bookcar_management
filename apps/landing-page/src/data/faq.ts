@@ -7,7 +7,7 @@ export interface FaqItem {
 export const faqItems: readonly FaqItem[] = [
   {
     id: "pricing",
-    question: "Giá thuê tài xế lái xe hộ tại TP.HCM được tính như thế nào?",
+    question: "Giá thuê tài xế lái xe hộ toàn quốc được tính như thế nào?",
     answer:
       "Chi phí được tính dựa trên quãng đường di chuyển, khung giờ đón và loại chuyến đi (nội thành, sau tiệc hoặc đi tỉnh). Xeho247 luôn báo giá trọn gói rõ ràng qua Zalo hoặc hotline trước khi điều phối tài xế, cam kết không phát sinh phụ phí ẩn."
   },
@@ -15,7 +15,7 @@ export const faqItems: readonly FaqItem[] = [
     id: "arrival-time",
     question: "Sau khi đặt tài xế lái xe hộ, bao lâu thì có mặt?",
     answer:
-      "Tại các quận trung tâm TP.HCM và TP. Thủ Đức, tài xế Xeho247 thường có mặt trong khoảng 15–20 phút sau khi xác nhận chuyến. Với khu vực ngoại thành hoặc tỉnh lân cận, tổng đài sẽ thông báo chính xác thời gian đón ngay khi tiếp nhận yêu cầu."
+      "Tại khu vực trung tâm các thành phố lớn (TP.HCM, Hà Nội, Đà Nẵng, Hải Phòng, Cần Thơ...), tài xế Xeho247 thường có mặt trong khoảng 15–20 phút sau khi xác nhận chuyến. Với khu vực ngoại thành hoặc tỉnh, huyện xa trung tâm, tổng đài sẽ thông báo chính xác thời gian đón ngay khi tiếp nhận yêu cầu."
   },
   {
     id: "vehicle-types",
@@ -33,7 +33,7 @@ export const faqItems: readonly FaqItem[] = [
     id: "coverage-areas",
     question: "Xeho247 phục vụ dịch vụ lái xe hộ ở những khu vực nào?",
     answer:
-      "Xeho247 phục vụ 24/7 trên toàn địa bàn TP.HCM (Quận 1, 3, 4, 5, 7, 10, Bình Thạnh, Phú Nhuận, Tân Bình, Gò Vấp, TP. Thủ Đức, sân bay Tân Sơn Nhất, các huyện ngoại thành) và nhận chuyến đi các tỉnh lân cận như Bình Dương, Đồng Nai, Long An, Tây Ninh, Bà Rịa – Vũng Tàu."
+      "Xeho247 phục vụ dịch vụ lái xe hộ 24/7 trên toàn quốc (Bắc – Trung – Nam), hỗ trợ đón tận nơi tại các đô thị lớn như TP.HCM, Hà Nội, Đà Nẵng, Hải Phòng, Cần Thơ, Bình Dương, Đồng Nai, các sân bay trọng điểm (Tân Sơn Nhất, Nội Bài, Đà Nẵng...) và nhận chuyến liên tỉnh theo yêu cầu."
   },
   {
     id: "advance-booking",
