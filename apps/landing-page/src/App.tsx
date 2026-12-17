@@ -7,11 +7,29 @@ import { BookingSection } from "./components/BookingSection";
 import { ContactSection } from "./components/ContactSection";
 import { FaqSection } from "./components/FaqSection";
 import { FloatingContactButtons } from "./components/FloatingContactButtons";
+import { PricingSection } from "./components/PricingSection";
 import { SiteFooter } from "./components/SiteFooter";
 import { FacebookIcon, TikTokIcon, ZaloIcon } from "./components/SocialIcons";
 import { contact } from "./config/contact";
+import type { BookingServiceOption } from "./data/pricing";
+
+export interface SelectedServiceRequest {
+  serviceType: BookingServiceOption;
+  requestId: number;
+}
+
+export function createSelectedServiceRequest(
+  previous: SelectedServiceRequest | null,
+  serviceType: BookingServiceOption,
+): SelectedServiceRequest {
+  return {
+    serviceType,
+    requestId: (previous?.requestId ?? 0) + 1,
+  };
+}
 
 const navigation = [
+  { href: "#pricing", label: "Bảng giá" },
   { href: "#contact", label: "Liên hệ" },
   { href: "#services", label: "Dịch vụ" },
   { href: "#faq", label: "Câu hỏi" },
@@ -169,6 +187,11 @@ function HeroContactActions() {
 
 export function App() {
   const page = useRef<HTMLDivElement>(null);
+  const [selectedService, setSelectedService] = useState<SelectedServiceRequest | null>(null);
+
+  function handleSelectService(serviceType: BookingServiceOption) {
+    setSelectedService((previous) => createSelectedServiceRequest(previous, serviceType));
+  }
 
   useEffect(() => {
     const initialTarget = document.getElementById(window.location.hash.slice(1));
@@ -232,7 +255,8 @@ export function App() {
           </div>
         </section>
 
-        <BookingSection />
+        <PricingSection onSelectService={handleSelectService} />
+        <BookingSection selectedService={selectedService} />
         <ContactSection />
 
         <section id="services" aria-labelledby="services-title" className="section services">

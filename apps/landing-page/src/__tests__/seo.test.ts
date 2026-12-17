@@ -21,6 +21,7 @@ import {
   toE164VietnamPhone
 } from "../config/seo";
 import { faqItems } from "../data/faq";
+import { PRICING_DISCLAIMER, PRICING_TIERS } from "../data/pricing";
 import { render } from "../entry-server";
 
 const testDir = path.dirname(fileURLToPath(import.meta.url));
@@ -37,6 +38,106 @@ function extractHeadingLevels(html: string): number[] {
     levels.push(Number(match[1]));
   }
   return levels;
+}
+
+function assertValidHeadingHierarchy(html: string) {
+  const levels = extractHeadingLevels(html);
+  expect(levels.filter((level) => level === 1)).toHaveLength(1);
+  expect(levels[0]).toBe(1);
+  for (let i = 1; i < levels.length; i += 1) {
+    expect(levels[i] - levels[i - 1]).toBeLessThanOrEqual(1);
+  }
+}
+
+function assertSectionOrderAndPricing(html: string) {
+  const heroIndex = html.indexOf('id="hero"');
+  const pricingIndex = html.indexOf('id="pricing"');
+  const bookingIndex = html.indexOf('id="booking"');
+  const contactIndex = html.indexOf('id="contact"');
+  const servicesIndex = html.indexOf('id="services"');
+  const whyUsIndex = html.indexOf('id="why-us"');
+  const faqIndex = html.indexOf('id="faq"');
+
+  expect(heroIndex).toBeGreaterThan(-1);
+  expect(pricingIndex).toBeGreaterThan(heroIndex);
+  expect(bookingIndex).toBeGreaterThan(pricingIndex);
+  expect(contactIndex).toBeGreaterThan(bookingIndex);
+  expect(servicesIndex).toBeGreaterThan(contactIndex);
+  expect(whyUsIndex).toBeGreaterThan(servicesIndex);
+  expect(faqIndex).toBeGreaterThan(whyUsIndex);
+
+  const pricingSectionMatch = html.match(/<section[^>]+id="pricing"[^>]*>([\s\S]*?)<\/section>/i);
+  expect(pricingSectionMatch).not.toBeNull();
+  const pricingHtml = pricingSectionMatch![1];
+
+  const pricingHeadings = extractHeadingLevels(pricingHtml);
+  expect(pricingHeadings).toEqual([2]);
+  expect(pricingHtml).toContain('id="pricing-title"');
+  expect(pricingHtml).toContain("Bảng giá tham khảo");
+  expect(pricingHtml).toContain('<div class="pricing-table-wrap"');
+  expect(pricingHtml).not.toContain('class="pricing-card"');
+  expect(pricingHtml).not.toContain('class="pricing-grid"');
+
+  const tableMatch = pricingHtml.match(/<table[^>]+class="pricing-table"[^>]*>([\s\S]*?)<\/table>/i);
+  expect(tableMatch).not.toBeNull();
+  const tableHtml = tableMatch![1];
+
+  const theadMatch = tableHtml.match(/<thead[^>]*>([\s\S]*?)<\/thead>/i);
+  expect(theadMatch).not.toBeNull();
+  const colHeaders = theadMatch![1].match(/<th[^>]+scope="col"[^>]*>/gi) ?? [];
+  expect(colHeaders).toHaveLength(4);
+  expect(theadMatch![1]).toContain("Dịch vụ");
+  expect(theadMatch![1]).toContain("Phạm vi &amp; Quyền lợi");
+  expect(theadMatch![1]).toContain("Giá tham khảo");
+  expect(theadMatch![1]).toContain("Đặt chuyến");
+
+  const tbodyMatch = tableHtml.match(/<tbody[^>]*>([\s\S]*?)<\/tbody>/i);
+  expect(tbodyMatch).not.toBeNull();
+  const tbodyRows = tbodyMatch![1].match(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi) ?? [];
+  expect(tbodyRows).toHaveLength(4);
+
+  expect(PRICING_TIERS.map((tier) => tier.name)).toEqual([
+    "Lái hộ nội thành",
+    "Lái hộ sau tiệc",
+    "Lái hộ đi tỉnh",
+    "Giao nhận xe hộ"
+  ]);
+  expect(PRICING_TIERS.map((tier) => tier.priceAmount)).toEqual([
+    "199.000đ",
+    "299.000đ",
+    "799.000đ",
+    "249.000đ"
+  ]);
+
+  expect(tbodyMatch![1]).toContain('data-featured="true"');
+  expect(tbodyMatch![1]).toContain("Phổ biến nhất");
+  expect(pricingHtml).toContain(PRICING_DISCLAIMER);
+
+  const pricingCtaMatches = tbodyMatch![1].match(/<a[^>]+href="#booking"[^>]+pricing-cta[^>]*>/gi) ?? [];
+  expect(pricingCtaMatches).toHaveLength(4);
+
+  PRICING_TIERS.forEach((tier, index) => {
+    const rowHtml = tbodyRows[index];
+    expect(rowHtml).toContain('<th scope="row"');
+    expect(rowHtml).toContain(tier.name);
+    expect(rowHtml).toContain(tier.scopeNote.replace(/&/g, "&amp;"));
+    expect(rowHtml).toContain(tier.pricePrefix);
+    expect(rowHtml).toContain(tier.priceAmount);
+    expect(rowHtml).toContain(tier.priceUnit);
+    expect(rowHtml).toContain(tier.ctaLabel);
+    expect(rowHtml).toContain(tier.mobileCtaLabel);
+    expect(rowHtml).toContain(`aria-label="${tier.ctaLabel} — ${tier.name}"`);
+  });
+
+  const primaryMenuMatch = html.match(/<nav[^>]+id="primary-menu"[^>]*>([\s\S]*?)<\/nav>/i);
+  expect(primaryMenuMatch).not.toBeNull();
+  expect(primaryMenuMatch![1]).toContain('href="#pricing"');
+  expect(primaryMenuMatch![1]).toContain("Bảng giá");
+
+  const footerNavMatch = html.match(/<nav[^>]+class="site-footer-nav"[^>]*>([\s\S]*?)<\/nav>/i);
+  expect(footerNavMatch).not.toBeNull();
+  expect(footerNavMatch![1]).toContain('href="#pricing"');
+  expect(footerNavMatch![1]).toContain("Bảng giá");
 }
 
 describe("landing-page SEO configuration and JSON-LD", () => {
@@ -127,17 +228,17 @@ describe("landing-page SEO configuration and JSON-LD", () => {
     const serialized = serializeJsonLd({ sample: "</script>" });
     expect(serialized).not.toContain("</script>");
     expect(JSON.parse(serialized)).toEqual({ sample: "</script>" });
+
+    const serializedGraph = JSON.stringify(jsonLd);
+    for (const tier of PRICING_TIERS) {
+      expect(serializedGraph).not.toContain(tier.priceAmount);
+    }
+    expect(serializedGraph).not.toContain("priceSpecification");
   });
 
-  it("SSR renders complete HTML with valid heading hierarchy, section ordering, spotlight hotline, booking selects and FAQ", () => {
+  it("SSR renders complete HTML with valid heading hierarchy, section ordering, pricing table, spotlight hotline, booking selects and FAQ", () => {
     const html = render();
-    const levels = extractHeadingLevels(html);
-
-    expect(levels.filter((level) => level === 1)).toHaveLength(1);
-    expect(levels[0]).toBe(1);
-    for (let i = 1; i < levels.length; i += 1) {
-      expect(levels[i] - levels[i - 1]).toBeLessThanOrEqual(1);
-    }
+    assertValidHeadingHierarchy(html);
 
     const h1Match = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
     expect(h1Match?.[1].toLowerCase()).toContain("lái xe hộ");
@@ -147,17 +248,7 @@ describe("landing-page SEO configuration and JSON-LD", () => {
     expect(html).not.toContain('id="reviews"');
     expect(html).not.toContain("tỉnh lân cận");
 
-    const bookingIndex = html.indexOf('id="booking"');
-    const contactIndex = html.indexOf('id="contact"');
-    const servicesIndex = html.indexOf('id="services"');
-    const whyUsIndex = html.indexOf('id="why-us"');
-    const faqIndex = html.indexOf('id="faq"');
-
-    expect(bookingIndex).toBeGreaterThan(-1);
-    expect(contactIndex).toBeGreaterThan(bookingIndex);
-    expect(servicesIndex).toBeGreaterThan(contactIndex);
-    expect(whyUsIndex).toBeGreaterThan(servicesIndex);
-    expect(faqIndex).toBeGreaterThan(whyUsIndex);
+    assertSectionOrderAndPricing(html);
 
     expect(html).toContain('href="tel:0964344322"');
 
@@ -272,9 +363,14 @@ describe.skipIf(!hasDistBuild)("landing-page built dist/ SEO artifacts", () => {
     expect(html).toContain('rel="preload" as="image" href="/images/top_banner.webp"');
     expect(html).toContain('rel="manifest" href="/site.webmanifest"');
     expect(html).toContain("<main id=\"main\"");
+    assertValidHeadingHierarchy(html);
+    assertSectionOrderAndPricing(html);
 
     const jsonLdMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
     expect(jsonLdMatch).not.toBeNull();
+    for (const tier of PRICING_TIERS) {
+      expect(jsonLdMatch![1]).not.toContain(tier.priceAmount);
+    }
     const parsed = JSON.parse(jsonLdMatch![1]);
     expect(parsed["@graph"]).toHaveLength(3);
     const parsedOrganization = parsed["@graph"].find((node: { "@type"?: string }) => node["@type"] === "Organization");

@@ -1,5 +1,5 @@
 import { BadgeDollarSign, Briefcase, CarFront, CheckCircle2, ChevronDown, Clock3, Copy, MapPin, Navigation, Phone, User } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import type { FormEvent } from "react";
 import { contact } from "../config/contact";
 import { ZaloIcon } from "./SocialIcons";
@@ -27,12 +27,21 @@ const highlights = [
   }
 ];
 
-const serviceTypeOptions = [
+export const serviceTypeOptions = [
   "Lái hộ sau tiệc",
   "Lái hộ nội thành",
   "Lái hộ đi tỉnh",
   "Giao nhận xe hộ",
 ] as const;
+
+export interface SelectedServiceSelection {
+  serviceType: string;
+  requestId: number;
+}
+
+export interface BookingSectionProps {
+  selectedService?: SelectedServiceSelection | null;
+}
 
 const vehicleTypeOptions = [
   "Xe 4–5 chỗ (Số tự động AT)",
@@ -50,6 +59,74 @@ const serviceTimeOptions = [
 
 type BookingDetails = { label: string; value: string }[];
 type BookingError = { field: "serviceType" | "vehicleType" | "pickup" | "name" | "phone"; message: string };
+
+export interface BookingSectionState {
+  serviceType: string;
+  error: BookingError | null;
+  details: BookingDetails | null;
+}
+
+export type BookingSectionAction =
+  | { type: "set_service_type"; serviceType: string }
+  | { type: "apply_selected_service"; serviceType: string }
+  | { type: "set_error"; error: BookingError | null }
+  | { type: "submit_success"; details: BookingDetails }
+  | { type: "reset_booking" };
+
+function isValidServiceType(value: string): boolean {
+  return (serviceTypeOptions as readonly string[]).includes(value);
+}
+
+export function createInitialBookingState(selectedService?: SelectedServiceSelection | null): BookingSectionState {
+  const initialServiceType = selectedService?.serviceType && isValidServiceType(selectedService.serviceType)
+    ? selectedService.serviceType
+    : "";
+  return {
+    serviceType: initialServiceType,
+    error: null,
+    details: null,
+  };
+}
+
+export function bookingSectionReducer(
+  state: BookingSectionState,
+  action: BookingSectionAction,
+): BookingSectionState {
+  switch (action.type) {
+    case "set_service_type":
+      return {
+        ...state,
+        serviceType: action.serviceType,
+        error: action.serviceType && state.error?.field === "serviceType" ? null : state.error,
+      };
+    case "apply_selected_service":
+      if (!isValidServiceType(action.serviceType)) {
+        return state;
+      }
+      return {
+        serviceType: action.serviceType,
+        details: null,
+        error: state.error?.field === "serviceType" ? null : state.error,
+      };
+    case "set_error":
+      return {
+        ...state,
+        error: action.error,
+      };
+    case "submit_success":
+      return {
+        ...state,
+        error: null,
+        details: action.details,
+      };
+    case "reset_booking":
+      return {
+        serviceType: "",
+        error: null,
+        details: null,
+      };
+  }
+}
 
 function phoneHref(number: string) {
   return `tel:${number.replace(/[^+\d]/g, "")}`;
@@ -116,10 +193,18 @@ function BookingConfirmation({ details, onReset }: { details: BookingDetails; on
   );
 }
 
-export function BookingSection() {
-  const [error, setError] = useState<BookingError | null>(null);
-  const [details, setDetails] = useState<BookingDetails | null>(null);
+export function BookingSection({ selectedService = null }: BookingSectionProps) {
+  const [state, dispatch] = useReducer(bookingSectionReducer, selectedService, createInitialBookingState);
+  const { serviceType: selectedServiceType, error, details } = state;
   const serviceTypeRef = useRef<HTMLSelectElement>(null);
+  const lastAppliedRequestIdRef = useRef<number | null>(selectedService?.requestId ?? null);
+
+  useEffect(() => {
+    if (!selectedService) return;
+    if (selectedService.requestId === lastAppliedRequestIdRef.current) return;
+    lastAppliedRequestIdRef.current = selectedService.requestId;
+    dispatch({ type: "apply_selected_service", serviceType: selectedService.serviceType });
+  }, [selectedService]);
 
   function submitBooking(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -147,27 +232,30 @@ export function BookingSection() {
       validationError = { field: "phone", message: "Vui lòng nhập số điện thoại gồm 9–11 chữ số. Bạn có thể dùng đầu số +84." };
     }
 
-    setError(validationError);
     if (validationError) {
+      dispatch({ type: "set_error", error: validationError });
       const field = form.elements.namedItem(validationError.field);
       if (field instanceof HTMLInputElement || field instanceof HTMLSelectElement) field.focus();
       return;
     }
 
-    setDetails([
-      { label: "Loại dịch vụ", value: serviceType },
-      { label: "Loại xe", value: vehicleType },
-      { label: "Thời gian sử dụng", value: serviceTime },
-      { label: "Điểm đón", value: pickup },
-      { label: "Điểm đến", value: destination },
-      { label: "Họ và tên", value: name },
-      { label: "Số điện thoại", value: phone },
-      { label: "Ghi chú", value: notes }
-    ].filter(({ value }) => value));
+    dispatch({
+      type: "submit_success",
+      details: [
+        { label: "Loại dịch vụ", value: serviceType },
+        { label: "Loại xe", value: vehicleType },
+        { label: "Thời gian sử dụng", value: serviceTime },
+        { label: "Điểm đón", value: pickup },
+        { label: "Điểm đến", value: destination },
+        { label: "Họ và tên", value: name },
+        { label: "Số điện thoại", value: phone },
+        { label: "Ghi chú", value: notes }
+      ].filter(({ value }) => value)
+    });
   }
 
   function resetBooking() {
-    setDetails(null);
+    dispatch({ type: "reset_booking" });
     requestAnimationFrame(() => serviceTypeRef.current?.focus());
   }
 
@@ -192,7 +280,8 @@ export function BookingSection() {
                   <select
                     id="booking-service-type"
                     name="serviceType"
-                    defaultValue=""
+                    value={selectedServiceType}
+                    onChange={(event) => dispatch({ type: "set_service_type", serviceType: event.currentTarget.value })}
                     required
                     ref={serviceTypeRef}
                     aria-invalid={error?.field === "serviceType" || undefined}

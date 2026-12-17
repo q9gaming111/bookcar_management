@@ -1,5 +1,5 @@
 .section.contact-section {
-  background: radial-gradient(ellipse at 18% 12%, var(--orange-tint), transparent 62%), var(--ink);
+  background: radial-gradient(ellipse at 18% 12%, var(--orange-tint), transparent 62%), var(--surface);
 }
 
 .contact-section-grid {
