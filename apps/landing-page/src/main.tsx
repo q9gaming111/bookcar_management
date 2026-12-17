@@ -3,6 +3,7 @@ import { StrictMode } from "react";
 import { createRoot, hydrateRoot } from "react-dom/client";
 import { App } from "./App";
 import "./styles.css";
+import "./styles/pricing.css";
 import "./styles/booking.css";
 import "./styles/contact.css";
 import "./styles/footer.css";

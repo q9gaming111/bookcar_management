@@ -3,6 +3,7 @@ import { contact } from "../config/contact";
 import { FacebookIcon, TikTokIcon, ZaloIcon } from "./SocialIcons";
 
 const navigation = [
+  { href: "#pricing", label: "Bảng giá" },
   { href: "#booking", label: "Đặt xe" },
   { href: "#contact", label: "Liên hệ" },
   { href: "#services", label: "Dịch vụ" },
