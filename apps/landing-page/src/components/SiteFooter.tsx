@@ -1,12 +1,12 @@
 import { ArrowUp, Clock3, MapPin, Phone, ShieldCheck } from "lucide-react";
 import { contact } from "../config/contact";
+import { Brand } from "./Brand";
 import { FacebookIcon, TikTokIcon, ZaloIcon } from "./SocialIcons";
 
 const navigation = [
   { href: "#pricing", label: "Bảng giá" },
   { href: "#booking", label: "Đặt xe" },
   { href: "#contact", label: "Liên hệ" },
-  { href: "#services", label: "Dịch vụ" },
   { href: "#why-us", label: "Cam kết" },
   { href: "#faq", label: "Câu hỏi" },
 ];
@@ -21,25 +21,11 @@ export function SiteFooter() {
       <div className="container-shell">
         <div className="site-footer-grid">
           <div className="site-footer-brand">
-            <a className="brand" href="#hero" aria-label="Xeho247 – Về đầu trang">
-              <picture>
-                <source srcSet="/images/logo-96.webp" type="image/webp" />
-                <img
-                  className="brand-logo"
-                  src="/images/logo-96.png"
-                  width="48"
-                  height="48"
-                  alt="Logo Xeho247"
-                  loading="lazy"
-                  decoding="async"
-                />
-              </picture>
-              <span>Xeho<span className="brand-number">247</span></span>
-            </a>
+            <Brand loading="lazy" />
             <p className="site-footer-description">Dịch vụ đặt tài xế lái xe hộ 24/7 — XẾ AN TOÀN · Trọn Chuyến Đi - Trọn An Tâm.</p>
             <p className="site-footer-area">
               <MapPin size={18} aria-hidden="true" />
-              <span>Phục vụ toàn quốc 24/7</span>
+              <span>Phục vụ TP. Hồ Chí Minh 24/7</span>
             </p>
             <div className="site-footer-socials">
               <a href="#contact" aria-label="Zalo – Chọn số liên hệ Xeho247"><ZaloIcon /></a>
@@ -70,7 +56,7 @@ export function SiteFooter() {
                 </div>
               </li>
               <li><Clock3 size={18} aria-hidden="true" /><span>Hoạt động 24/7, kể cả đêm khuya &amp; ngày lễ</span></li>
-              <li><ShieldCheck size={18} aria-hidden="true" /><span>Điều phối nhanh 15–20 phút tại các đô thị lớn</span></li>
+              <li><ShieldCheck size={18} aria-hidden="true" /><span>Điều phối nhanh 15–20 phút tại nội thành</span></li>
             </ul>
           </div>
         </div>

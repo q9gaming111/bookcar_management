@@ -10,6 +10,12 @@ const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const appDir = path.resolve(scriptDir, "..");
 const publicDir = path.join(appDir, "public");
 const imagesDir = path.join(publicDir, "images");
+// Framed horizontal logo (transparent outside the rounded frame): header, footer, 404 page and OG image
+const horizontalLogoSourcePath = path.join(scriptDir, "assets", "logo-horizontal-source.png");
+// Square stacked logo (1024x1024, opaque): app icons and structured data
+const iconSourcePath = path.join(scriptDir, "assets", "logo-icon-source.png");
+// Driver + car only (1024x1024): the wordmark is illegible in a browser tab
+const faviconSourcePath = path.join(scriptDir, "assets", "logo-favicon-source.png");
 
 async function fileExists(targetPath) {
   try {
@@ -18,13 +24,6 @@ async function fileExists(targetPath) {
   } catch {
     return false;
   }
-}
-
-function createCircleMask(size, radius) {
-  const center = size / 2;
-  return Buffer.from(
-    `<svg width="${size}" height="${size}" xmlns="http://www.w3.org/2000/svg"><circle cx="${center}" cy="${center}" r="${radius}" fill="#fff"/></svg>`
-  );
 }
 
 async function optimizePhoto({
@@ -75,79 +74,57 @@ async function optimizePhoto({
 }
 
 async function generateLogosAndFavicons() {
-  const logoPath = path.join(imagesDir, "logo.jpg");
-  const logoBuffer = await fs.readFile(logoPath);
-  const logoMeta = await sharp(logoBuffer).metadata();
+  const logoBuffer = await fs.readFile(iconSourcePath);
 
-  // Crisp 2x retina circular logo for header & footer (displayed up to 48x48)
-  // Outer metallic ring sits at ~95.9% radius; 47.4/48 (98.75%) mask preserves full rim + glow with zero corner seams.
-  const logo96Mask = createCircleMask(96, 47.4);
-  const logo96Pipeline = sharp(logoBuffer)
-    .resize(96, 96, { fit: "cover", kernel: sharp.kernel.lanczos3 })
-    .sharpen({ sigma: 0.6, m1: 0.8, m2: 1.5 })
-    .ensureAlpha()
-    .composite([{ input: logo96Mask, blend: "dest-in" }]);
+  // Header, footer & 404 logo: at least 2.5x the largest displayed width
+  const displayLogo = sharp(await fs.readFile(horizontalLogoSourcePath))
+    .resize({ width: 600, kernel: sharp.kernel.lanczos3 })
+    .sharpen({ sigma: 0.6, m1: 0.8, m2: 1.5 });
 
-  const logo96Webp = await logo96Pipeline
+  const webpInfo = await displayLogo
     .clone()
-    .webp({ quality: 90, alphaQuality: 100, effort: 6 })
-    .toFile(path.join(imagesDir, "logo-96.webp"));
+    .webp({ quality: 86, alphaQuality: 70, effort: 6 })
+    .toFile(path.join(imagesDir, "logo-horizontal.webp"));
 
-  const logo96Png = await logo96Pipeline
+  const pngInfo = await displayLogo
     .clone()
-    .png({ compressionLevel: 9 })
-    .toFile(path.join(imagesDir, "logo-96.png"));
+    .png({ compressionLevel: 9, palette: true, quality: 95 })
+    .toFile(path.join(imagesDir, "logo-horizontal.png"));
 
-  // Preserve master 512x512 logo.jpg without generational re-compression if already within size & budget
-  if (
-    (logoMeta.width ?? 0) > 512 ||
-    (logoMeta.height ?? 0) > 512 ||
-    logoBuffer.length > 160 * 1024
-  ) {
-    const info = await sharp(logoBuffer)
-      .resize(512, 512, { fit: "cover", withoutEnlargement: true, kernel: sharp.kernel.lanczos3 })
-      .jpeg({ quality: 90, mozjpeg: true, progressive: true })
-      .toFile(logoPath);
-    console.log(`[image] logo.jpg re-encoded: ${(info.size / 1024).toFixed(1)}KB (${info.width}x${info.height})`);
-  } else {
-    console.log(
-      `[image] logo.jpg preserved untouched: ${(logoBuffer.length / 1024).toFixed(1)}KB (${logoMeta.width}x${logoMeta.height})`
-    );
-  }
-
-  // Browser tab favicon: circular transparent badge so it looks clean on both light & dark tabs
-  const favicon32Mask = createCircleMask(32, 15.4);
+  // Square logo referenced by the structured data
   await sharp(logoBuffer)
-    .resize(32, 32, { fit: "cover", kernel: sharp.kernel.lanczos3 })
+    .resize(512, 512, { kernel: sharp.kernel.lanczos3 })
+    .jpeg({ quality: 90, mozjpeg: true, progressive: true })
+    .toFile(path.join(imagesDir, "logo.jpg"));
+
+  // Rounded browser tab favicon, transparent outside the frame
+  const faviconMask = Buffer.from(
+    '<svg width="32" height="32" xmlns="http://www.w3.org/2000/svg"><rect width="32" height="32" rx="7" fill="#fff"/></svg>'
+  );
+  await sharp(await fs.readFile(faviconSourcePath))
+    .resize(32, 32, { kernel: sharp.kernel.lanczos3 })
     .sharpen({ sigma: 0.55, m1: 0.7, m2: 1.4 })
     .ensureAlpha()
-    .composite([{ input: favicon32Mask, blend: "dest-in" }])
+    .composite([{ input: faviconMask, blend: "dest-in" }])
     .png({ compressionLevel: 9 })
     .toFile(path.join(publicDir, "favicon-32x32.png"));
 
   // Opaque icons for Apple Touch Icon (iOS applies squircle mask) and PWA manifest ("purpose": "any")
   const opaqueIconTargets = [
-    { file: "apple-touch-icon.png", size: 180, sharpen: true },
-    { file: "favicon-192x192.png", size: 192, sharpen: true },
-    { file: "favicon-512x512.png", size: 512, sharpen: false }
+    { file: "apple-touch-icon.png", size: 180 },
+    { file: "favicon-192x192.png", size: 192 },
+    { file: "favicon-512x512.png", size: 512 }
   ];
 
-  for (const { file, size, sharpen } of opaqueIconTargets) {
-    let pipeline = sharp(logoBuffer).resize(size, size, {
-      fit: "cover",
-      withoutEnlargement: true,
-      kernel: sharp.kernel.lanczos3
-    });
-    if (sharpen) {
-      pipeline = pipeline.sharpen({ sigma: 0.5, m1: 0.6, m2: 1.2 });
-    }
-    await pipeline
+  for (const { file, size } of opaqueIconTargets) {
+    await sharp(logoBuffer)
+      .resize(size, size, { kernel: sharp.kernel.lanczos3 })
       .png({ compressionLevel: 9 })
       .toFile(path.join(publicDir, file));
   }
 
   console.log(
-    `[image] generated logo-96.webp (${(logo96Webp.size / 1024).toFixed(1)}KB), logo-96.png (${(logo96Png.size / 1024).toFixed(1)}KB) and favicon set`
+    `[image] generated logo-horizontal.webp (${(webpInfo.size / 1024).toFixed(1)}KB), logo-horizontal.png (${(pngInfo.size / 1024).toFixed(1)}KB) and favicon set`
   );
 }
 
@@ -157,25 +134,17 @@ async function generateOgImage() {
   const rightWidth = 570;
 
   const heroBuffer = await fs.readFile(path.join(imagesDir, "top_banner.jpg"));
-  const logoBuffer = await fs.readFile(path.join(imagesDir, "logo.jpg"));
+  const logoBuffer = await fs.readFile(horizontalLogoSourcePath);
 
   const rightPhoto = await sharp(heroBuffer)
     .resize(rightWidth, height, { fit: "cover", position: "attention" })
     .toBuffer();
 
-  // Circular badge for OG card (92x92): mask at 45.2/46 (98.3%) keeps full metallic rim + glow with zero square seams
-  const ogLogoSize = 92;
   const ogLogoLeft = 56;
-  const ogLogoTop = 52;
-  const ogLogoCx = ogLogoLeft + ogLogoSize / 2;
-  const ogLogoCy = ogLogoTop + ogLogoSize / 2;
-  const logoCircleMask = createCircleMask(ogLogoSize, 45.2);
+  const ogLogoTop = 28;
 
-  const logoRounded = await sharp(logoBuffer)
-    .resize(ogLogoSize, ogLogoSize, { fit: "cover", kernel: sharp.kernel.lanczos3 })
-    .sharpen({ sigma: 0.55, m1: 0.7, m2: 1.3 })
-    .ensureAlpha()
-    .composite([{ input: logoCircleMask, blend: "dest-in" }])
+  const ogLogo = await sharp(logoBuffer)
+    .resize({ height: 120, kernel: sharp.kernel.lanczos3 })
     .png()
     .toBuffer();
 
@@ -193,30 +162,22 @@ async function generateOgImage() {
           <stop offset="0%" stop-color="#ff8a39" stop-opacity="0.22" />
           <stop offset="100%" stop-color="#11100f" stop-opacity="0" />
         </radialGradient>
-        <radialGradient id="badgeAura" cx="50%" cy="50%" r="50%">
-          <stop offset="55%" stop-color="#ff8a39" stop-opacity="0.32" />
-          <stop offset="82%" stop-color="#ff8a39" stop-opacity="0.10" />
-          <stop offset="100%" stop-color="#11100f" stop-opacity="0" />
-        </radialGradient>
       </defs>
 
       <rect width="${width}" height="${height}" fill="url(#bgFade)" />
       <rect width="760" height="${height}" fill="url(#warmGlow)" />
       <rect x="0" y="0" width="8" height="${height}" fill="#ff8a39" />
 
-      <circle cx="${ogLogoCx}" cy="${ogLogoCy}" r="58" fill="url(#badgeAura)" />
-
-      <text x="166" y="94" font-family="Segoe UI, Arial, sans-serif" font-size="36" font-weight="800" fill="#fff4eb">Xeho<tspan fill="#ff8a39">247</tspan></text>
-      <text x="166" y="122" font-family="Segoe UI, Arial, sans-serif" font-size="16" font-weight="700" letter-spacing="1.5" fill="#cbbfb5">WWW.XEHO247.COM</text>
+      <text x="316" y="96" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="700" letter-spacing="1.5" fill="#cbbfb5">WWW.XEHO247.COM</text>
 
       <rect x="56" y="164" width="276" height="36" rx="18" fill="#ff8a39" fill-opacity="0.16" stroke="#ff8a39" stroke-opacity="0.55" />
       <circle cx="78" cy="182" r="5" fill="#ff8a39" />
       <text x="94" y="188" font-family="Segoe UI, Arial, sans-serif" font-size="15" font-weight="800" letter-spacing="1" fill="#ff8a39">DỊCH VỤ LÁI XE HỘ 24/7</text>
 
-      <text x="56" y="266" font-family="Segoe UI, Arial, sans-serif" font-size="48" font-weight="800" fill="#fff4eb">Lái Xe Hộ Toàn Quốc</text>
+      <text x="56" y="266" font-family="Segoe UI, Arial, sans-serif" font-size="44" font-weight="800" fill="#fff4eb">Lái Xe Hộ TP. Hồ Chí Minh</text>
       <text x="56" y="324" font-family="Segoe UI, Arial, sans-serif" font-size="34" font-weight="800" fill="#ff8a39">Xế An Toàn · Trọn An Tâm</text>
 
-      <text x="56" y="384" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="600" fill="#e6dbd1">• Điều phối nhanh 24/7 trên toàn quốc (Bắc – Trung – Nam)</text>
+      <text x="56" y="384" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="600" fill="#e6dbd1">• Điều phối nhanh 24/7, có mặt sau 15–20 phút trong nội thành</text>
       <text x="56" y="420" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="600" fill="#e6dbd1">• Tài xế GPLX B1–D, lái thạo xe 4–16 chỗ AT / MT</text>
       <text x="56" y="456" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="600" fill="#e6dbd1">• Kiểm tra chụp ảnh 4 góc xe, báo giá trước</text>
 
@@ -237,7 +198,7 @@ async function generateOgImage() {
     .composite([
       { input: rightPhoto, left: width - rightWidth, top: 0 },
       { input: overlaySvg, left: 0, top: 0 },
-      { input: logoRounded, left: ogLogoLeft, top: ogLogoTop }
+      { input: ogLogo, left: ogLogoLeft, top: ogLogoTop }
     ])
     .jpeg({ quality: 86, mozjpeg: true, progressive: true })
     .toFile(ogPath);
@@ -250,7 +211,6 @@ async function main() {
   await generateOgImage();
   await generateLogosAndFavicons();
   await optimizePhoto({ fileName: "top_banner.jpg", width: 960, height: 960, webpQuality: 74, jpegQuality: 78 });
-  await optimizePhoto({ fileName: "service-after-party.jpg", width: 960, height: 720, webpQuality: 80, jpegQuality: 78 });
   await optimizePhoto({ fileName: "service-handover.jpg", width: 960, height: 720, webpQuality: 80, jpegQuality: 78 });
 }
 

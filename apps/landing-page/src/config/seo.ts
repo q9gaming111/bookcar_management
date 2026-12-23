@@ -1,31 +1,35 @@
 import { faqItems } from "../data/faq";
-import { SCHEMA_COUNTRY_SERVED, schemaAreaServedNames } from "../data/service-areas";
+import { SCHEMA_CITY_SERVED } from "../data/service-areas";
 import type { ContactConfig } from "./contact-defaults";
 
 export const DEFAULT_SITE_URL = "https://www.xeho247.com";
 export const SITE_NAME = "Xeho247";
 export const BRAND_ALTERNATE_NAMES = ["Xế Hộ 247", "Xeho247 - Dịch vụ lái xe hộ 24/7"] as const;
-export const PAGE_TITLE = "Dịch vụ lái xe hộ toàn quốc 24/7 | Thuê tài xế lái hộ Xeho247";
+export const PAGE_TITLE = "Dịch vụ lái xe hộ TP.HCM 24/7 | Thuê tài xế lái hộ Xeho247";
 export const PAGE_DESCRIPTION =
-  "Thuê tài xế lái xe hộ 24/7 toàn quốc. Điều phối nhanh 15–20 phút tại các đô thị lớn, lái thạo xe 4–16 chỗ AT/MT, chụp ảnh 4 góc, báo giá trước.";
+  "Thuê tài xế lái xe hộ 24/7 tại TP. Hồ Chí Minh. Điều phối nhanh 15–20 phút trong nội thành, lái thạo xe 4–16 chỗ AT/MT, chụp ảnh 4 góc, báo giá trước.";
 export const OG_IMAGE_PATH = "/images/og-xeho247.jpg";
 export const OG_IMAGE_WIDTH = 1200;
 export const OG_IMAGE_HEIGHT = 630;
-export const OG_IMAGE_ALT = "Xeho247 — Dịch vụ lái xe hộ 24/7 toàn quốc";
+export const OG_IMAGE_ALT = "Xeho247 — Dịch vụ lái xe hộ 24/7 tại TP. Hồ Chí Minh";
 export const LOGO_IMAGE_PATH = "/images/logo.jpg";
 export const LOGO_IMAGE_WIDTH = 512;
 export const LOGO_IMAGE_HEIGHT = 512;
-export const LOGO_IMAGE_ALT = "Logo Xeho247";
+export const LOGO_IMAGE_ALT = "Logo Xế Hộ 24/7 TP. Hồ Chí Minh";
 export const HERO_IMAGE_PATH = "/images/top_banner.jpg";
 
 export const serviceOfferCatalog = [
+  {
+    name: "Đăng kiểm",
+    description: "Tài xế nhận xe tận nơi, đưa xe đi đăng kiểm và giao lại xe cho khách."
+  },
   {
     name: "Lái hộ sau tiệc",
     description: "Tài xế đến đón và lái chính xe của khách về nhà an toàn sau khi dùng rượu bia."
   },
   {
     name: "Lái hộ nội thành",
-    description: "Đưa đón đi làm, gặp đối tác hoặc ra sân bay (Tân Sơn Nhất, Nội Bài, Đà Nẵng...) bằng chính xe của khách."
+    description: "Đưa đón đi làm, gặp đối tác hoặc ra sân bay Tân Sơn Nhất bằng chính xe của khách."
   },
   {
     name: "Lái hộ đi tỉnh",
@@ -33,7 +37,7 @@ export const serviceOfferCatalog = [
   },
   {
     name: "Giao nhận xe hộ",
-    description: "Nhận và giao xe tận nơi khi khách cần bảo dưỡng, đăng kiểm hoặc chăm sóc xe."
+    description: "Nhận và giao xe tận nơi khi khách cần bảo dưỡng hoặc chăm sóc xe."
   }
 ] as const;
 
@@ -110,13 +114,9 @@ export function buildJsonLd(siteUrl: string, contactConfig: ContactConfig) {
         },
         areaServed: [
           {
-            "@type": "Country",
-            name: SCHEMA_COUNTRY_SERVED
-          },
-          ...schemaAreaServedNames.map((name) => ({
-            "@type": "AdministrativeArea",
-            name
-          }))
+            "@type": "City",
+            name: SCHEMA_CITY_SERVED
+          }
         ],
         contactPoint: phones.map((telephone, index) => ({
           "@type": "ContactPoint",
@@ -153,8 +153,8 @@ export function buildJsonLd(siteUrl: string, contactConfig: ContactConfig) {
                 "@id": organizationId
               },
               areaServed: {
-                "@type": "Country",
-                name: SCHEMA_COUNTRY_SERVED
+                "@type": "City",
+                name: SCHEMA_CITY_SERVED
               }
             }
           }))
