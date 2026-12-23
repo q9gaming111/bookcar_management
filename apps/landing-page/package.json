@@ -8,6 +8,7 @@
     "build": "vite build && vite build --ssr src/entry-server.tsx --outDir .ssr && node scripts/prerender.mjs",
     "preview": "vite preview --port 4175 --strictPort",
     "typecheck": "tsc --noEmit",
+    "test": "vitest run",
     "optimize:images": "node scripts/optimize-images.mjs"
   },
   "dependencies": {

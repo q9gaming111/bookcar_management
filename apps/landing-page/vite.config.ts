@@ -1,6 +1,7 @@
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv, type HtmlTagDescriptor, type Plugin } from "vite";
+import { localGeoApiPlugin } from "./server/local-geo-dev";
 import { resolveContactConfig, type ContactConfig } from "./src/config/contact-defaults";
 import {
   buildJsonLd,
@@ -110,7 +111,12 @@ export default defineConfig(({ mode }) => {
   return {
     envPrefix: [],
     define: Object.fromEntries(publicValues),
-    plugins: [react(), tailwindcss(), xehoSeoHeadPlugin(siteUrl, contactConfig)]
+    plugins: [
+      react(),
+      tailwindcss(),
+      xehoSeoHeadPlugin(siteUrl, contactConfig),
+      localGeoApiPlugin(mode, __dirname)
+    ]
   };
 });
 

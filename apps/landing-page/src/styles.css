@@ -187,11 +187,11 @@ a { text-decoration: none; }
 .hero-media { aspect-ratio: 1 / 1; overflow: hidden; border: 1px solid var(--border); border-radius: 1.25rem; box-shadow: 0 24px 48px -20px #000b, 0 0 0 1px #ff8a391a; }
 .hero-media picture { display: block; width: 100%; height: 100%; }
 .hero-media img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.trust-strip { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: clamp(1.65rem, 4vw, 3rem); border: 1px solid var(--border); border-radius: .95rem; background: var(--card); }
+.trust-strip { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin-top: clamp(1.65rem, 4vw, 3rem); border: 1px solid var(--border); border-radius: .95rem; background: var(--card); }
 .trust-strip li { display: flex; align-items: center; gap: .8rem; padding: .85rem clamp(.75rem, 2.1vw, 1.55rem); }
 .trust-strip li + li { border-inline-start: 1px solid var(--border); }
 .trust-icon, .feature-icon { display: grid; flex: none; width: 2.6rem; height: 2.6rem; place-items: center; border-radius: .65rem; color: var(--orange); background: var(--orange-tint); }
-.trust-strip strong { display: block; font-size: .95rem; }
+.trust-strip strong { display: block; font-size: .95rem; text-wrap: balance; }
 .trust-strip p { margin-top: .15rem; color: var(--muted); font-size: .83rem; }
 
 .section { padding-block: clamp(3.25rem, 7vw, 6.4rem); }
@@ -251,6 +251,9 @@ h2 { margin-top: .6rem; font-size: clamp(2rem, 4.25vw, 3.45rem); font-weight: 80
   .floating-contacts[data-covered] { opacity: 0; visibility: hidden; }
   .nav-menu > a:not(.button) { padding: .7rem .3rem; }
   .hero-grid { grid-template-columns: minmax(0, 1fr); }
+  .trust-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .trust-strip li:nth-child(odd) { border-inline-start: 0; }
+  .trust-strip li:nth-child(n + 3) { border-top: 1px solid var(--border); }
   .commitment-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
@@ -271,6 +274,9 @@ h2 { margin-top: .6rem; font-size: clamp(2rem, 4.25vw, 3.45rem); font-weight: 80
   .header-hotline { box-shadow: 0 0 0 3px #ff8a3926, 0 6px 18px -4px #ff8a3955; }
   .header-booking-cta { display: none; }
   .nav-menu > .nav-booking-compact { display: inline-flex; width: 100%; margin-top: .5rem; border-radius: 999px; }
+  .hero-actions {
+    justify-content: center;
+  }
 }
 
 @media (max-width: 32rem) {
