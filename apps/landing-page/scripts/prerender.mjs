@@ -33,7 +33,7 @@ function buildWebManifest() {
         name: "Xeho247 - Dịch vụ lái xe hộ 24/7",
         short_name: "Xeho247",
         description:
-          "Đặt tài xế lái xe hộ 24/7 toàn quốc. Điều phối nhanh tại các đô thị lớn, kiểm tra bàn giao xe 4 góc.",
+          "Đặt tài xế lái xe hộ 24/7 tại TP. Hồ Chí Minh. Điều phối nhanh trong nội thành, kiểm tra bàn giao xe 4 góc.",
         lang: "vi",
         start_url: "/",
         scope: "/",

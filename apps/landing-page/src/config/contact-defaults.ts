@@ -7,8 +7,8 @@ export interface ContactConfig {
   tiktokUrl: string;
 }
 
-export const DEFAULT_HOTLINE = "0819062262";
-export const DEFAULT_SECONDARY_HOTLINE = "0964344322";
+export const DEFAULT_HOTLINE = "0819.062.262";
+export const DEFAULT_SECONDARY_HOTLINE = "0964.344.322";
 export const DEFAULT_FACEBOOK_URL = "https://www.facebook.com/share/1Z5ndgZBTj/";
 export const DEFAULT_TIKTOK_URL = "https://www.tiktok.com/@laixehotphcm0819062262";
 

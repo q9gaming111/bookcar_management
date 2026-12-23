@@ -30,8 +30,8 @@ function xehoSeoHeadPlugin(siteUrl: string, contactConfig: ContactConfig): Plugi
       },
       injectTo: "head"
     },
-    { tag: "meta", attrs: { name: "geo.region", content: "VN" }, injectTo: "head" },
-    { tag: "meta", attrs: { name: "geo.placename", content: "Việt Nam" }, injectTo: "head" },
+    { tag: "meta", attrs: { name: "geo.region", content: "VN-SG" }, injectTo: "head" },
+    { tag: "meta", attrs: { name: "geo.placename", content: "TP. Hồ Chí Minh" }, injectTo: "head" },
     { tag: "link", attrs: { rel: "icon", type: "image/png", sizes: "32x32", href: "/favicon-32x32.png" }, injectTo: "head" },
     { tag: "link", attrs: { rel: "icon", type: "image/png", sizes: "192x192", href: "/favicon-192x192.png" }, injectTo: "head" },
     { tag: "link", attrs: { rel: "apple-touch-icon", sizes: "180x180", href: "/apple-touch-icon.png" }, injectTo: "head" },

@@ -1,4 +1,5 @@
 export type BookingServiceOption =
+  | "Đăng kiểm"
   | "Lái hộ sau tiệc"
   | "Lái hộ nội thành"
   | "Lái hộ đi tỉnh"
@@ -22,6 +23,17 @@ export const PRICING_DISCLAIMER =
   "Bảng giá mẫu tham khảo — chi phí thực tế được báo chính xác trước chuyến dựa trên quãng đường, khung giờ (sau 22:00 / lễ Tết) và điểm đón. Cam kết không phát sinh phụ phí ẩn.";
 
 export const PRICING_TIERS: readonly PricingTier[] = [
+  {
+    id: "vehicle-inspection",
+    name: "Đăng kiểm",
+    scopeNote: "Nhận xe tận nơi, đưa đi đăng kiểm và giao lại xe",
+    pricePrefix: "Từ",
+    priceAmount: "800.000đ",
+    priceUnit: "/ lượt",
+    ctaLabel: "Chọn gói",
+    mobileCtaLabel: "Chọn",
+    bookingServiceType: "Đăng kiểm",
+  },
   {
     id: "city-trip",
     name: "Lái hộ nội thành",
@@ -60,7 +72,7 @@ export const PRICING_TIERS: readonly PricingTier[] = [
   {
     id: "car-delivery",
     name: "Giao nhận xe hộ",
-    scopeNote: "Nhận/giao xe tận nơi đi bảo dưỡng, đăng kiểm, chụp ảnh biên bản 4 góc",
+    scopeNote: "Nhận/giao xe tận nơi đi bảo dưỡng, chăm sóc xe, chụp ảnh biên bản 4 góc",
     pricePrefix: "Từ",
     priceAmount: "249.000đ",
     priceUnit: "/ lượt",

@@ -54,7 +54,6 @@ function assertSectionOrderAndPricing(html: string) {
   const pricingIndex = html.indexOf('id="pricing"');
   const bookingIndex = html.indexOf('id="booking"');
   const contactIndex = html.indexOf('id="contact"');
-  const servicesIndex = html.indexOf('id="services"');
   const whyUsIndex = html.indexOf('id="why-us"');
   const faqIndex = html.indexOf('id="faq"');
 
@@ -62,8 +61,7 @@ function assertSectionOrderAndPricing(html: string) {
   expect(pricingIndex).toBeGreaterThan(heroIndex);
   expect(bookingIndex).toBeGreaterThan(pricingIndex);
   expect(contactIndex).toBeGreaterThan(bookingIndex);
-  expect(servicesIndex).toBeGreaterThan(contactIndex);
-  expect(whyUsIndex).toBeGreaterThan(servicesIndex);
+  expect(whyUsIndex).toBeGreaterThan(contactIndex);
   expect(faqIndex).toBeGreaterThan(whyUsIndex);
 
   const pricingSectionMatch = html.match(/<section[^>]+id="pricing"[^>]*>([\s\S]*?)<\/section>/i);
@@ -94,15 +92,17 @@ function assertSectionOrderAndPricing(html: string) {
   const tbodyMatch = tableHtml.match(/<tbody[^>]*>([\s\S]*?)<\/tbody>/i);
   expect(tbodyMatch).not.toBeNull();
   const tbodyRows = tbodyMatch![1].match(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi) ?? [];
-  expect(tbodyRows).toHaveLength(4);
+  expect(tbodyRows).toHaveLength(5);
 
   expect(PRICING_TIERS.map((tier) => tier.name)).toEqual([
+    "Đăng kiểm",
     "Lái hộ nội thành",
     "Lái hộ sau tiệc",
     "Lái hộ đi tỉnh",
     "Giao nhận xe hộ"
   ]);
   expect(PRICING_TIERS.map((tier) => tier.priceAmount)).toEqual([
+    "800.000đ",
     "199.000đ",
     "299.000đ",
     "799.000đ",
@@ -114,7 +114,7 @@ function assertSectionOrderAndPricing(html: string) {
   expect(pricingHtml).toContain(PRICING_DISCLAIMER);
 
   const pricingCtaMatches = tbodyMatch![1].match(/<a[^>]+href="#booking"[^>]+pricing-cta[^>]*>/gi) ?? [];
-  expect(pricingCtaMatches).toHaveLength(4);
+  expect(pricingCtaMatches).toHaveLength(5);
 
   PRICING_TIERS.forEach((tier, index) => {
     const rowHtml = tbodyRows[index];
@@ -194,22 +194,15 @@ describe("landing-page SEO configuration and JSON-LD", () => {
     expect(organization?.address).not.toHaveProperty("streetAddress");
     expect(organization?.address).not.toHaveProperty("addressLocality");
     expect(organization?.areaServed).toEqual([
-      { "@type": "Country", name: "Việt Nam" },
-      { "@type": "AdministrativeArea", name: "Thành phố Hồ Chí Minh" },
-      { "@type": "AdministrativeArea", name: "Thành phố Hà Nội" },
-      { "@type": "AdministrativeArea", name: "Thành phố Đà Nẵng" },
-      { "@type": "AdministrativeArea", name: "Thành phố Hải Phòng" },
-      { "@type": "AdministrativeArea", name: "Thành phố Cần Thơ" },
-      { "@type": "AdministrativeArea", name: "Bình Dương" },
-      { "@type": "AdministrativeArea", name: "Đồng Nai" }
+      { "@type": "City", name: "Thành phố Hồ Chí Minh" }
     ]);
     expect(organization?.contactPoint).toHaveLength(2);
-    expect(organization?.hasOfferCatalog?.itemListElement).toHaveLength(4);
+    expect(organization?.hasOfferCatalog?.itemListElement).toHaveLength(5);
     for (const offer of organization?.hasOfferCatalog?.itemListElement ?? []) {
       expect(offer.itemOffered.provider).toEqual({ "@id": "https://www.xeho247.com/#organization" });
       expect(offer.itemOffered.areaServed).toEqual({
-        "@type": "Country",
-        name: "Việt Nam"
+        "@type": "City",
+        name: "Thành phố Hồ Chí Minh"
       });
     }
 
@@ -243,6 +236,11 @@ describe("landing-page SEO configuration and JSON-LD", () => {
     const h1Match = html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
     expect(h1Match?.[1].toLowerCase()).toContain("lái xe hộ");
 
+    expect(html).not.toContain('id="services"');
+    expect(html).not.toContain('href="#services"');
+    expect(html).not.toContain('class="booking-info"');
+    expect(html).not.toContain('class="contact-form"');
+    expect(html).not.toContain('class="brand-text"');
     expect(html).not.toContain('id="process"');
     expect(html).not.toContain('id="service-areas"');
     expect(html).not.toContain('id="reviews"');
@@ -251,6 +249,13 @@ describe("landing-page SEO configuration and JSON-LD", () => {
     assertSectionOrderAndPricing(html);
 
     expect(html).toContain('href="tel:0964344322"');
+    expect(html.toLowerCase()).not.toContain("toàn quốc");
+
+    const headerHotline = html.match(/<a[^>]+class="header-hotline"[^>]*>[\s\S]*?<\/a>/)?.[0] ?? "";
+    const dialedNumber = headerHotline.match(/href="tel:(\d+)"/)?.[1];
+    const shownNumber = headerHotline.match(/<strong>([^<]+)<\/strong>/)?.[1].replace(/\D/g, "");
+    expect(dialedNumber).toBe("0819062262");
+    expect(shownNumber).toBe(dialedNumber);
 
     const brandIndex = html.indexOf('class="brand"');
     const spotlightIndex = html.indexOf('class="header-spotlight"');
@@ -263,14 +268,14 @@ describe("landing-page SEO configuration and JSON-LD", () => {
     expect(spotlightBookingIndex).toBeGreaterThan(spotlightHotlineIndex);
     expect(primaryMenuIndex).toBeGreaterThan(spotlightBookingIndex);
 
-    const webpLogoMatches = html.match(/<source[^>]+srcSet="\/images\/logo-96\.webp"[^>]+type="image\/webp"/gi) ?? [];
-    const pngLogoMatches = html.match(/<img[^>]+src="\/images\/logo-96\.png"[^>]*>/gi) ?? [];
+    const webpLogoMatches = html.match(/<source[^>]+srcSet="\/images\/logo-horizontal\.webp"[^>]+type="image\/webp"/gi) ?? [];
+    const pngLogoMatches = html.match(/<img[^>]+src="\/images\/logo-horizontal\.png"[^>]*>/gi) ?? [];
     expect(webpLogoMatches).toHaveLength(2);
     expect(pngLogoMatches).toHaveLength(2);
     for (const imgTag of pngLogoMatches) {
-      expect(imgTag).toContain('width="48"');
-      expect(imgTag).toContain('height="48"');
-      expect(imgTag).toContain('alt="Logo Xeho247"');
+      expect(imgTag).toContain('width="164"');
+      expect(imgTag).toContain('height="84"');
+      expect(imgTag).toContain('alt="Logo Xế Hộ 24/7 TP. Hồ Chí Minh"');
     }
 
     expect(html).toContain('name="serviceType"');
@@ -280,34 +285,20 @@ describe("landing-page SEO configuration and JSON-LD", () => {
     expect(html).toContain("Lái hộ đi tỉnh");
     expect(html).toContain("Giao nhận xe hộ");
 
-    expect(html).toContain('name="vehicleType"');
-    expect(html).toContain("Chọn loại xe...");
-    expect(html).toContain("Xe 4–5 chỗ (Số tự động AT)");
-    expect(html).toContain("Xe 4–5 chỗ (Số sàn MT)");
-    expect(html).toContain("Xe 7 chỗ / Bán tải (Số tự động AT)");
-    expect(html).toContain("Xe 7 chỗ / Bán tải (Số sàn MT)");
-    expect(html).toContain("Xe 16 chỗ");
-
-    expect(html).toContain('name="serviceTime"');
-    expect(html).toContain("Đặt ngay (15–20 phút)");
-    expect(html).toContain("Trong hôm nay");
-    expect(html).toContain("Đặt lịch trước");
+    expect(html).not.toContain('name="vehicleType"');
+    expect(html).not.toContain('name="serviceTime"');
 
     const serviceTypeIndex = html.indexOf('name="serviceType"');
-    const vehicleTypeIndex = html.indexOf('name="vehicleType"');
-    const serviceTimeIndex = html.indexOf('name="serviceTime"');
     const pickupIndex = html.indexOf('name="pickup"');
     expect(serviceTypeIndex).toBeGreaterThan(-1);
-    expect(vehicleTypeIndex).toBeGreaterThan(serviceTypeIndex);
-    expect(serviceTimeIndex).toBeGreaterThan(vehicleTypeIndex);
-    expect(pickupIndex).toBeGreaterThan(serviceTimeIndex);
+    expect(pickupIndex).toBeGreaterThan(serviceTypeIndex);
 
     for (const item of faqItems) {
       expect(html).toContain(item.question);
     }
   });
 
-  it("renders public/404.html with responsive logo and single-child Xeho247 wordmark inside .brand-mark", () => {
+  it("renders public/404.html with only the logo image inside .brand-mark", () => {
     const indexHtml = fs.readFileSync(path.join(appDir, "index.html"), "utf8");
     expect(indexHtml).toContain(`<title>${PAGE_TITLE}</title>`);
     expect(indexHtml).toContain(`content="${PAGE_DESCRIPTION}"`);
@@ -315,27 +306,18 @@ describe("landing-page SEO configuration and JSON-LD", () => {
 
     const notFoundHtml = fs.readFileSync(path.join(publicDir, "404.html"), "utf8");
 
-    expect(notFoundHtml).toContain("trên toàn quốc");
+    expect(notFoundHtml).toContain("tại TP. Hồ Chí Minh");
     expect(notFoundHtml).not.toContain("tỉnh lân cận");
 
-    expect(notFoundHtml).toContain('srcset="/images/logo-96.webp"');
-    expect(notFoundHtml).toContain('src="/images/logo-96.png"');
-    expect(notFoundHtml).toContain('alt="Logo Xeho247"');
-    expect(notFoundHtml).toContain(".brand-mark .brand-accent");
-    expect(notFoundHtml).not.toMatch(/\.brand-mark\s+span\s*\{/);
+    expect(notFoundHtml).toContain('srcset="/images/logo-horizontal.webp"');
+    expect(notFoundHtml).toContain('src="/images/logo-horizontal.png"');
+    expect(notFoundHtml).toContain('alt="Logo Xế Hộ 24/7 TP. Hồ Chí Minh"');
 
     const brandMarkMatch = notFoundHtml.match(/<a[^>]+class="brand-mark"[^>]*>([\s\S]*?)<\/a>/i);
     expect(brandMarkMatch).not.toBeNull();
     const brandMarkInner = brandMarkMatch![1];
 
-    expect(brandMarkInner).toContain('<span class="brand-text">Xeho<span class="brand-accent">247</span></span>');
-    expect(brandMarkInner).not.toContain("Xeho<span>247</span>");
-
-    const withoutPictureAndWordmark = brandMarkInner
-      .replace(/<picture>[\s\S]*?<\/picture>/i, "")
-      .replace('<span class="brand-text">Xeho<span class="brand-accent">247</span></span>', "")
-      .trim();
-    expect(withoutPictureAndWordmark).toBe("");
+    expect(brandMarkInner.replace(/<picture>[\s\S]*?<\/picture>/i, "").trim()).toBe("");
   });
 });
 
@@ -346,9 +328,8 @@ describe.skipIf(!hasDistBuild)("landing-page built dist/ SEO artifacts", () => {
     expect(html).not.toContain("<!--app-html-->");
     expect(html).toContain('<link rel="canonical" href="https://www.xeho247.com/">');
     expect(html).toContain('name="robots"');
-    expect(html).toContain('name="geo.region" content="VN"');
-    expect(html).toContain('name="geo.placename" content="Việt Nam"');
-    expect(html).not.toContain('content="VN-SG"');
+    expect(html).toContain('name="geo.region" content="VN-SG"');
+    expect(html).toContain('name="geo.placename" content="TP. Hồ Chí Minh"');
     expect(html).toContain('property="og:url" content="https://www.xeho247.com/"');
     expect(html).toContain(`property="og:image" content="https://www.xeho247.com${OG_IMAGE_PATH}"`);
     expect(html).toContain(`property="og:image:width" content="${OG_IMAGE_WIDTH}"`);
@@ -394,7 +375,7 @@ describe.skipIf(!hasDistBuild)("landing-page built dist/ SEO artifacts", () => {
 
     const manifest = JSON.parse(fs.readFileSync(path.join(distDir, "site.webmanifest"), "utf8"));
     expect(manifest.short_name).toBe("Xeho247");
-    expect(manifest.description).toContain("toàn quốc");
+    expect(manifest.description).toContain("TP. Hồ Chí Minh");
     expect(manifest.description).not.toContain("tỉnh lân cận");
     expect(manifest.icons).toEqual([
       {
@@ -419,8 +400,8 @@ describe.skipIf(!hasDistBuild)("landing-page built dist/ SEO artifacts", () => {
     expect(notFoundHtml).toContain('name="robots" content="noindex, nofollow"');
     expect(notFoundHtml).toContain('href="/favicon-32x32.png"');
     expect(notFoundHtml).toContain('href="/apple-touch-icon.png"');
-    expect(notFoundHtml).toContain('srcset="/images/logo-96.webp"');
-    expect(notFoundHtml).toContain('src="/images/logo-96.png"');
+    expect(notFoundHtml).toContain('srcset="/images/logo-horizontal.webp"');
+    expect(notFoundHtml).toContain('src="/images/logo-horizontal.png"');
 
     const distImagesDir = path.join(distDir, "images");
     expect(fs.existsSync(path.join(distImagesDir, "og-xeho247.jpg"))).toBe(true);
@@ -433,8 +414,8 @@ describe.skipIf(!hasDistBuild)("landing-page built dist/ SEO artifacts", () => {
       "favicon-512x512.png",
       "apple-touch-icon.png",
       "images/logo.jpg",
-      "images/logo-96.webp",
-      "images/logo-96.png",
+      "images/logo-horizontal.webp",
+      "images/logo-horizontal.png",
       "images/og-xeho247.jpg",
       "404.html"
     ];

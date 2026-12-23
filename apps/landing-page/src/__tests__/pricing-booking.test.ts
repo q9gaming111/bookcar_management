@@ -53,9 +53,10 @@ function collectElementsByType<P = ElementProps>(
 }
 
 describe("PricingSection -> BookingSection CTA pre-fill flow", () => {
-  it("maps all 4 pricing table rows 1:1 with BookingSection serviceTypeOptions", () => {
-    expect(PRICING_TIERS).toHaveLength(4);
+  it("maps all 5 pricing table rows 1:1 with BookingSection serviceTypeOptions", () => {
+    expect(PRICING_TIERS).toHaveLength(5);
     expect(PRICING_TIERS.map((tier) => tier.bookingServiceType)).toEqual([
+      "Đăng kiểm",
       "Lái hộ nội thành",
       "Lái hộ sau tiệc",
       "Lái hộ đi tỉnh",
@@ -66,14 +67,14 @@ describe("PricingSection -> BookingSection CTA pre-fill flow", () => {
     );
   });
 
-  it("wires every pricing table row CTA to #booking and pre-fills BookingSection for all 4 rows", () => {
+  it("wires every pricing table row CTA to #booking and pre-fills BookingSection for all 5 rows", () => {
     const onSelectService = vi.fn<(serviceType: BookingServiceOption) => void>();
     const tree = PricingSection({ onSelectService });
     const rows = collectElementsByType<ElementProps>(tree, "tr").filter((el) =>
       el.props.className?.includes("pricing-row"),
     );
 
-    expect(rows).toHaveLength(4);
+    expect(rows).toHaveLength(5);
 
     let selectedRequest: SelectedServiceRequest | null = null;
     let bookingState = createInitialBookingState(selectedRequest);
@@ -114,7 +115,7 @@ describe("PricingSection -> BookingSection CTA pre-fill flow", () => {
       );
     });
 
-    expect(onSelectService).toHaveBeenCalledTimes(4);
+    expect(onSelectService).toHaveBeenCalledTimes(5);
   });
 
   it("increments requestId on repeat clicks of the same row, clears stale validation error, and resets BookingConfirmation", () => {
@@ -142,7 +143,7 @@ describe("PricingSection -> BookingSection CTA pre-fill flow", () => {
     );
 
     const afterPartyIndex = PRICING_TIERS.findIndex((tier) => tier.id === "after-party");
-    expect(afterPartyIndex).toBe(1);
+    expect(afterPartyIndex).toBe(2);
 
     // 1. First click on "Lái hộ sau tiệc" pre-fills select and clears stale serviceType error
     ctaLinks[afterPartyIndex].props.onClick?.();
@@ -180,7 +181,7 @@ describe("PricingSection -> BookingSection CTA pre-fill flow", () => {
 
     // 4. Clicking another row switches selection cleanly
     const longDistanceIndex = PRICING_TIERS.findIndex((tier) => tier.id === "long-distance");
-    expect(longDistanceIndex).toBe(2);
+    expect(longDistanceIndex).toBe(3);
     ctaLinks[longDistanceIndex].props.onClick?.();
     expect(selectedRequest).toEqual({ serviceType: "Lái hộ đi tỉnh", requestId: 4 });
     expect(bookingState.serviceType).toBe("Lái hộ đi tỉnh");
