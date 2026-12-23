@@ -56,7 +56,7 @@
   gap: 1.1rem 1rem;
 }
 
-.booking-form > :is(.booking-field-full, .booking-contact, .booking-submit) {
+.booking-form > :is(.booking-field-full, .booking-estimate, .booking-contact, .booking-submit) {
   grid-column: 1 / -1;
 }
 
@@ -241,6 +241,146 @@
   color: var(--orange);
 }
 
+.booking-autocomplete {
+  position: relative;
+}
+
+.booking-autocomplete-dropdown {
+  position: absolute;
+  inset-block-start: calc(100% + .35rem);
+  inset-inline: 0;
+  z-index: 30;
+  border: 1px solid var(--outline);
+  border-radius: .75rem;
+  background: var(--surface);
+  box-shadow: 0 18px 36px -14px #000d;
+  overflow: hidden;
+}
+
+.booking-autocomplete-list {
+  margin: 0;
+  padding: .3rem;
+  list-style: none;
+  max-height: 16rem;
+  overflow-y: auto;
+}
+
+.booking-autocomplete-option {
+  display: grid;
+  gap: .12rem;
+  padding: .6rem .75rem;
+  border-radius: .5rem;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.booking-autocomplete-option:hover,
+.booking-autocomplete-option[aria-selected="true"] {
+  background: var(--orange-tint);
+  box-shadow: inset 0 0 0 1px #ff8a3966;
+}
+
+.booking-autocomplete-primary {
+  color: var(--text);
+  font-size: .94rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.booking-autocomplete-secondary {
+  color: var(--muted);
+  font-size: .82rem;
+  line-height: 1.35;
+}
+
+.booking-autocomplete-attribution {
+  margin: 0;
+  padding: .42rem .75rem;
+  border-top: 1px solid var(--border);
+  background: var(--ink);
+  color: var(--muted);
+  font-size: .74rem;
+  line-height: 1.35;
+}
+
+.booking-estimate {
+  display: grid;
+  gap: .75rem;
+  padding: 1rem 1.1rem;
+  border: 1px solid #ff8a3955;
+  border-radius: .85rem;
+  background: linear-gradient(180deg, #271f1a 0%, #1a1715 100%);
+}
+
+.booking-estimate-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+}
+
+.booking-estimate-title {
+  color: var(--text);
+  font-size: .92rem;
+  font-weight: 700;
+}
+
+.booking-estimate-note {
+  padding: .18rem .58rem;
+  border: 1px solid #ff8a3966;
+  border-radius: 999px;
+  color: var(--orange-hover);
+  background: var(--orange-tint);
+  font-size: .78rem;
+  font-weight: 650;
+}
+
+.booking-estimate-metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+}
+
+.booking-estimate-metric {
+  display: grid;
+  gap: .18rem;
+  padding: .65rem .8rem;
+  border: 1px solid var(--border);
+  border-radius: .65rem;
+  background: var(--ink);
+}
+
+.booking-estimate-label {
+  color: var(--muted);
+  font-size: .8rem;
+}
+
+.booking-estimate-value {
+  color: var(--text);
+  font-size: 1.15rem;
+  font-weight: 750;
+  letter-spacing: -.01em;
+}
+
+.booking-estimate-price {
+  color: var(--orange);
+}
+
+.booking-estimate-disclaimer {
+  margin: 0;
+  color: var(--muted);
+  font-size: .82rem;
+  line-height: 1.45;
+}
+
+.booking-estimate-attribution {
+  margin: 0;
+  color: var(--muted);
+  font-size: .74rem;
+  opacity: .88;
+}
+
 @media (max-width: 47rem) {
   .booking-form {
     grid-template-columns: minmax(0, 1fr);
@@ -249,7 +389,8 @@
 
 @media (max-width: 32rem) {
   .booking-contact-fields,
-  .booking-actions {
+  .booking-actions,
+  .booking-estimate-metrics {
     grid-template-columns: minmax(0, 1fr);
   }
 }

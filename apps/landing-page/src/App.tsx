@@ -39,6 +39,7 @@ const trustSignals = [
   { Icon: Clock3, title: "Phục vụ 24/7", detail: "Cả ngày lẫn đêm" },
   { Icon: IdCard, title: "Tài xế chuẩn GPLX B1–D", detail: "Điều phối theo từng loại xe" },
   { Icon: Camera, title: "Kiểm tra bàn giao xe 4 góc", detail: "Có ảnh ghi nhận tình trạng xe" },
+  { Icon: ShieldCheck, title: "Trách nhiệm", detail: "An toàn tuyệt đối" },
 ];
 
 const commitments = [
