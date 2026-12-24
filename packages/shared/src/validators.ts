@@ -62,6 +62,30 @@ const optionalExperienceYearsSchema = z
   .transform((v) => (v === "" || v === undefined ? null : v))
   .optional();
 
+const CCCD_URL_MAX_LENGTH = 2048;
+
+function isHttpUrl(value: string): boolean {
+  // new URL() accepts "http:host", which the profiles.cccd_url CHECK rejects.
+  if (!/^https?:\/\//i.test(value)) return false;
+  try {
+    const { protocol } = new URL(value);
+    return protocol === "http:" || protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+const optionalCccdUrlSchema = z
+  .string("Link CCCD không hợp lệ (chỉ chấp nhận http:// hoặc https://)")
+  .trim()
+  .max(CCCD_URL_MAX_LENGTH, `Link CCCD tối đa ${CCCD_URL_MAX_LENGTH} ký tự`)
+  .refine((v) => v.length === 0 || isHttpUrl(v), {
+    message: "Link CCCD không hợp lệ (chỉ chấp nhận http:// hoặc https://)"
+  })
+  .optional()
+  .nullable()
+  .transform((v) => (v && v.length > 0 ? v : null));
+
 export const loginSchema = z.object({
   phone: phoneSchema,
   password: z.string().min(6, "Mật khẩu tối thiểu 6 ký tự")
@@ -158,7 +182,8 @@ export const createDriverSchema = z.object({
   licenseClass: licenseClassSchema,
   licenseNumber: optionalTrimmedString(30),
   experienceYears: optionalExperienceYearsSchema,
-  homeArea: optionalTrimmedString(120)
+  homeArea: optionalTrimmedString(120),
+  cccdUrl: optionalCccdUrlSchema
 });
 
 export const updateDriverSchema = z.object({
@@ -168,6 +193,7 @@ export const updateDriverSchema = z.object({
   licenseNumber: optionalTrimmedString(30),
   experienceYears: optionalExperienceYearsSchema,
   homeArea: optionalTrimmedString(120),
+  cccdUrl: optionalCccdUrlSchema,
   isActive: z.boolean().optional(),
   newPassword: z.string().min(6, "Mật khẩu mới tối thiểu 6 ký tự").optional()
 });

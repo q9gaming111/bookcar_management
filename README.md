@@ -33,7 +33,8 @@ bookcar_management/
 │   └── migrations/
 │       ├── 001_init.sql               # Full schema, RLS Policies, Atomic RPCs, Realtime (fresh DB)
 │       ├── 002_designated_driver.sql  # Nâng cấp schema đội xe cũ
-│       └── 003_security_hardening.sql # RLS, quyền RPC và giới hạn dữ liệu sàn
+│       ├── 003_security_hardening.sql # RLS, quyền RPC và giới hạn dữ liệu sàn
+│       └── 004_driver_delete_and_cccd.sql # Xóa mềm tài xế, link CCCD, SĐT duy nhất theo hồ sơ chưa xóa
 └── scripts/
     └── bootstrap-admin.ts # Khởi tạo tài khoản quản trị
 ```
@@ -48,6 +49,7 @@ bookcar_management/
    - Project mới chạy `001_init.sql` rồi `003_security_hardening.sql`.
    - Project còn dùng schema đội xe cũ chạy `002_designated_driver.sql` rồi `003_security_hardening.sql`.
    - Project đã dùng schema lái hộ chỉ cần áp dụng `003_security_hardening.sql`. Với project từng chạy seed, khóa hoặc thay thông tin đăng nhập các tài khoản mẫu trong Supabase Auth và vô hiệu hóa hồ sơ mẫu trước khi đưa dữ liệu thật vào.
+   - Sau `003_security_hardening.sql`, mọi project đều chạy tiếp `004_driver_delete_and_cccd.sql`. Nếu chạy lại 001, 002 hoặc 003 thì phải chạy lại 004.
 4. Sao chép `.env.example` thành `.env.local` và điền thông tin project của bạn:
    ```env
    VITE_SUPABASE_URL=

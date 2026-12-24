@@ -2,6 +2,7 @@ import type {
   AuthSession,
   CreateDriverInput,
   CreateRideInput,
+  DeleteDriversResult,
   DriverStatus,
   PoolRide,
   Profile,
@@ -49,6 +50,7 @@ export interface BookingRepository {
   listDrivers(): Promise<Profile[]>;
   createDriver(input: CreateDriverInput): Promise<Profile>;
   updateDriver(id: string, input: UpdateDriverInput): Promise<Profile>;
+  deleteDrivers(ids: string[]): Promise<DeleteDriversResult>;
   setMyDriverStatus(
     status: Extract<DriverStatus, "AVAILABLE" | "OFFLINE">
   ): Promise<Profile>;

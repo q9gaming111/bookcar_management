@@ -3,7 +3,7 @@ import { handleAdminDriversRequest, type AdminSupabaseLike } from "../../server/
 
 function json(body: Record<string, unknown>, status: number) {
   const headers = new Headers({ "Cache-Control": "no-store" });
-  if (status === 405) headers.set("Allow", "POST, PATCH");
+  if (status === 405) headers.set("Allow", "POST, PATCH, DELETE");
   return Response.json(body, { status, headers });
 }
 
@@ -25,7 +25,7 @@ function createAdapter(): AdminSupabaseLike {
     async getProfileById(id) {
       const { data, error } = await supabase
         .from("profiles")
-        .select("id, role, is_active")
+        .select("id, role, is_active, deleted_at")
         .eq("id", id)
         .maybeSingle();
       if (error) {
@@ -48,6 +48,7 @@ function createAdapter(): AdminSupabaseLike {
           .select("*")
           .eq("id", id)
           .eq("role", "DRIVER")
+          .is("deleted_at", null)
           .single();
         return { data: data ?? null, error: error ? { message: error.message } : null };
       }
@@ -56,16 +57,34 @@ function createAdapter(): AdminSupabaseLike {
         .update(updates)
         .eq("id", id)
         .eq("role", "DRIVER")
+        .is("deleted_at", null)
         .select("*")
         .single();
       return { data: data ?? null, error: error ? { message: error.message } : null };
+    },
+    async softDeleteDrivers(ids) {
+      const { data, error } = await supabase.rpc("soft_delete_drivers", {
+        p_driver_ids: ids
+      });
+      return { data, error };
+    },
+    async restoreDriverProfile(id, previous) {
+      const { error } = await supabase
+        .from("profiles")
+        .update({ ...previous, deleted_at: null })
+        .eq("id", id)
+        .eq("role", "DRIVER")
+        .not("deleted_at", "is", null)
+        .select("id")
+        .single();
+      return { error };
     }
   };
 }
 
 export default {
   async fetch(request: Request) {
-    if (request.method !== "POST" && request.method !== "PATCH") {
+    if (!["POST", "PATCH", "DELETE"].includes(request.method)) {
       return json({ error: "Method Not Allowed" }, 405);
     }
 
