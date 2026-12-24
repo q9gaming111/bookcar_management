@@ -45,7 +45,9 @@ export interface Profile {
   licenseNumber: string | null;
   experienceYears: number | null;
   homeArea: string | null;
+  cccdUrl: string | null;
   driverStatus: DriverStatus;
+  deletedAt?: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -184,6 +186,7 @@ export interface CreateDriverInput {
   licenseNumber?: string | null;
   experienceYears?: number | null;
   homeArea?: string | null;
+  cccdUrl?: string | null;
 }
 
 export interface UpdateDriverInput {
@@ -193,8 +196,14 @@ export interface UpdateDriverInput {
   licenseNumber?: string | null;
   experienceYears?: number | null;
   homeArea?: string | null;
+  cccdUrl?: string | null;
   isActive?: boolean;
   newPassword?: string;
+}
+
+export interface DeleteDriversResult {
+  deletedIds: string[];
+  failed: Array<{ id: string; error: string }>;
 }
 
 export interface RoutePresetInput {

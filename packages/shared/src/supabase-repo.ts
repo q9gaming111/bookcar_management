@@ -5,6 +5,7 @@ import type {
   AuthSession,
   CreateDriverInput,
   CreateRideInput,
+  DeleteDriversResult,
   DriverStatus,
   LicenseClass,
   PoolRide,
@@ -33,7 +34,9 @@ interface DbProfile {
   license_number: string | null;
   experience_years: number | null;
   home_area: string | null;
+  cccd_url: string | null;
   driver_status: DriverStatus;
+  deleted_at: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -113,7 +116,9 @@ function mapProfile(row: DbProfile): Profile {
     licenseNumber: row.license_number ?? null,
     experienceYears: row.experience_years ?? null,
     homeArea: row.home_area ?? null,
+    cccdUrl: row.cccd_url ?? null,
     driverStatus: row.driver_status,
+    deletedAt: row.deleted_at ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at
   };
@@ -286,6 +291,9 @@ export class SupabaseRepository implements BookingRepository {
       );
     }
     const profile = mapProfile(data as DbProfile);
+    if (profile.deletedAt != null) {
+      throw new Error("Tài khoản đã bị xóa. Vui lòng liên hệ quản trị viên.");
+    }
     if (!profile.isActive) {
       throw new Error("Tài khoản đã bị khóa. Vui lòng liên hệ quản trị viên.");
     }
@@ -580,6 +588,7 @@ export class SupabaseRepository implements BookingRepository {
       .from("profiles")
       .select("*")
       .eq("role", "DRIVER")
+      .is("deleted_at", null)
       .order("full_name", { ascending: true });
 
     if (error) throw translateSupabaseError(error.message);
@@ -587,7 +596,7 @@ export class SupabaseRepository implements BookingRepository {
   }
 
   private async callAdminDriversApi<T>(
-    method: "POST" | "PATCH",
+    method: "POST" | "PATCH" | "DELETE",
     body: unknown
   ): Promise<T> {
     const { data } = await this.client.auth.getSession();
@@ -625,6 +634,10 @@ export class SupabaseRepository implements BookingRepository {
       { id, ...input }
     );
     return mapProfile(data.driver);
+  }
+
+  async deleteDrivers(ids: string[]): Promise<DeleteDriversResult> {
+    return this.callAdminDriversApi<DeleteDriversResult>("DELETE", { ids });
   }
 
   async setMyDriverStatus(

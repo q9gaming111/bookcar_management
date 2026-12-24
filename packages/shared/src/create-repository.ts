@@ -5,6 +5,7 @@ import type {
   AuthSession,
   CreateDriverInput,
   CreateRideInput,
+  DeleteDriversResult,
   DriverStatus,
   PoolRide,
   Profile,
@@ -112,6 +113,10 @@ export class UnconfiguredRepository implements BookingRepository {
   }
 
   async updateDriver(_id: string, _input: UpdateDriverInput): Promise<Profile> {
+    return this.fail();
+  }
+
+  async deleteDrivers(_ids: string[]): Promise<DeleteDriversResult> {
     return this.fail();
   }
 
