@@ -21,8 +21,7 @@ export const faqItems: readonly FaqItem[] = [
     id: "vehicle-types",
     question: "Tài xế Xeho247 có lái được xe số tự động (AT), số sàn (MT) và xe 4-7 chỗ không?",
     answer:
-      "Có. Đội ngũ tài xế của Xeho247 được xác minh giấy phép lái xe hạng B1, B2, C và D. Điều phối viên luôn phân công tài xế có hạng bằng tương thích và kinh nghiệm thực tế với đúng dòng xe của bạn, từ sedan 4–5 chỗ, SUV/bán tải 7 chỗ đến xe 
-       cả số tự động (AT) lẫn số sàn (MT)."
+      "Có. Đội ngũ tài xế của Xeho247 được xác minh giấy phép lái xe hạng B1, B2, C và D. Điều phối viên luôn phân công tài xế có hạng bằng tương thích và kinh nghiệm thực tế với đúng dòng xe của bạn, từ sedan 4–5 chỗ, SUV/bán tải 7 chỗ đến xe cả số tự động (AT) lẫn số sàn (MT)."
   },
   {
     id: "handover-safety",
