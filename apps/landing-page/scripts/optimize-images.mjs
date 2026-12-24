@@ -143,10 +143,10 @@ async function generateOgImage() {
     .toBuffer();
 
   const ogLogoLeft = 56;
-  const ogLogoTop = 28;
+  const ogLogoTop = 36;
 
   const ogLogo = await sharp(logoBuffer)
-    .resize({ height: 120, kernel: sharp.kernel.lanczos3 })
+    .resize({ width: 236, kernel: sharp.kernel.lanczos3 })
     .png()
     .toBuffer();
 

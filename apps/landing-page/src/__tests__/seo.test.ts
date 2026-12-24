@@ -265,7 +265,7 @@ describe("landing-page SEO configuration and JSON-LD", () => {
     expect(pngLogoMatches).toHaveLength(2);
     for (const imgTag of pngLogoMatches) {
       expect(imgTag).toContain('width="164"');
-      expect(imgTag).toContain('height="84"');
+      expect(imgTag).toContain('height="72"');
       expect(imgTag).toContain('alt="Logo Xế Hộ 24/7 TP. Hồ Chí Minh"');
     }
 
