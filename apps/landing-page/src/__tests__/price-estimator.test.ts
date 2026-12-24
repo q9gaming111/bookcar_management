@@ -64,7 +64,7 @@ describe("calculatePriceEstimate — all 5 services & boundary cases (AC-05, AC-
       expectOneWayNote: true
     },
     {
-      serviceType: "Đăng kiểm",
+      serviceType: "Đăng kiểm hộ",
       basePriceVnd: 800_000,
       baseKm: 10,
       extraPerKmVnd: 15_000,

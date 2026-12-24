@@ -56,7 +56,7 @@ describe("PricingSection -> BookingSection CTA pre-fill flow", () => {
   it("maps all 5 pricing table rows 1:1 with BookingSection serviceTypeOptions", () => {
     expect(PRICING_TIERS).toHaveLength(5);
     expect(PRICING_TIERS.map((tier) => tier.bookingServiceType)).toEqual([
-      "Đăng kiểm",
+      "Đăng kiểm hộ",
       "Lái hộ nội thành",
       "Lái hộ sau tiệc",
       "Lái hộ đi tỉnh",

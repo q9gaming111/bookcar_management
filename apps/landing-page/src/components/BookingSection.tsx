@@ -16,7 +16,7 @@ const bookingContacts = [
 ];
 
 export const serviceTypeOptions = [
-  "Đăng kiểm",
+  "Đăng kiểm hộ",
   "Lái hộ sau tiệc",
   "Lái hộ nội thành",
   "Lái hộ đi tỉnh",
