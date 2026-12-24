@@ -7,7 +7,7 @@ export const SITE_NAME = "Xeho247";
 export const BRAND_ALTERNATE_NAMES = ["Xế Hộ 247", "Xeho247 - Dịch vụ lái xe hộ 24/7"] as const;
 export const PAGE_TITLE = "Dịch vụ lái xe hộ TP.HCM 24/7 | Thuê tài xế lái hộ Xeho247";
 export const PAGE_DESCRIPTION =
-  "Thuê tài xế lái xe hộ 24/7 tại TP. Hồ Chí Minh. Điều phối nhanh 15–20 phút trong nội thành, lái thạo xe 4–16 chỗ AT/MT, chụp ảnh 4 góc, báo giá trước.";
+  "Thuê tài xế lái xe hộ 24/7 tại TP. Hồ Chí Minh. Điều phối nhanh 15–20 phút trong nội thành, lái thạo xe 4–7 chỗ AT/MT, chụp ảnh 4 góc, báo giá trước.";
 export const OG_IMAGE_PATH = "/images/og-xeho247.jpg";
 export const OG_IMAGE_WIDTH = 1200;
 export const OG_IMAGE_HEIGHT = 630;

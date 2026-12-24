@@ -44,7 +44,7 @@ const trustSignals = [
 
 const commitments = [
   { Icon: ShieldCheck, title: "GPLX được xác minh", detail: "Kiểm tra giấy phép lái xe hạng B1, B2, C và D trước khi phân công." },
-  { Icon: CarFront, title: "Thành thạo xe 4–16 chỗ", detail: "Tài xế thành thạo cả xe số tự động (AT) và xe số sàn (MT)." },
+  { Icon: CarFront, title: "Thành thạo xe 4–7 chỗ", detail: "Tài xế thành thạo cả xe số tự động (AT) và xe số sàn (MT)." },
   { Icon: ClipboardCheck, title: "Bàn giao có biên bản", detail: "Ghi nhận tình trạng xe khi nhận và trả, kèm ảnh để đối chiếu." },
   { Icon: Clock3, title: "Điều phối nhanh 24/7", detail: "Có mặt 15–20 phút tại nội thành TP. Hồ Chí Minh, báo giờ đón và báo giá rõ ràng trước chuyến đi, không có phụ phí ẩn." },
 ];
