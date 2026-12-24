@@ -38,6 +38,9 @@ import { repo } from "../lib/repo";
 const CHECKBOX_CLASS =
   "size-4 cursor-pointer rounded accent-indigo-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 disabled:cursor-not-allowed disabled:opacity-50";
 
+const ROW_ACTION_CLASS =
+  "inline-flex size-8 items-center justify-center rounded-lg border focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
+
 class FormValidationError extends Error {}
 
 function CccdLink({ driver }: { driver: Profile }) {
@@ -382,7 +385,7 @@ export function DriversPage() {
                   </th>
                   <th scope="col" className="px-4 py-3">Tài xế</th>
                   <th scope="col" className="px-4 py-3">Bằng lái & Kinh nghiệm</th>
-                  <th scope="col" className="px-4 py-3">Khu vực thường trực</th>
+                  <th scope="col" className="min-w-40 px-4 py-3">Khu vực thường trực</th>
                   <th scope="col" className="px-4 py-3 whitespace-nowrap">CCCD</th>
                   <th scope="col" className="px-4 py-3">Trạng thái</th>
                   <th scope="col" className="px-4 py-3 text-right whitespace-nowrap">Hoàn thành</th>
@@ -414,7 +417,7 @@ export function DriversPage() {
                           </span>
                         ) : null}
                       </p>
-                      <p className="font-mono text-slate-500">{d.phone}</p>
+                      <p className="font-mono whitespace-nowrap text-slate-500">{d.phone}</p>
                     </td>
                     <td className="px-4 py-3">
                       <div className="flex flex-col items-start gap-1">
@@ -423,11 +426,15 @@ export function DriversPage() {
                         ) : (
                           <span className="text-slate-400">Chưa có bằng</span>
                         )}
+                        {d.licenseNumber ? (
+                          <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono font-semibold text-[13px] whitespace-nowrap text-slate-700">
+                            {`GPLX: ${d.licenseNumber}`}
+                          </span>
+                        ) : null}
                         <p className="text-[11px] text-slate-500">
                           {d.experienceYears != null
                             ? `${d.experienceYears} năm kinh nghiệm`
                             : "Chưa rõ KN"}
-                          {d.licenseNumber ? ` • GPLX: ${d.licenseNumber}` : ""}
                         </p>
                       </div>
                     </td>
@@ -454,41 +461,41 @@ export function DriversPage() {
                       <div className="inline-flex items-center gap-1.5 whitespace-nowrap">
                         <button
                           type="button"
+                          aria-label={`Sửa tài xế ${d.fullName}`}
+                          title="Sửa tài xế"
+                          disabled={rowActionsDisabled}
                           onClick={() => openEdit(d)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 font-semibold text-slate-700 hover:bg-slate-50"
+                          className={`${ROW_ACTION_CLASS} border-slate-200 text-slate-700 hover:bg-slate-50 focus-visible:outline-indigo-500`}
                         >
-                          <Pencil className="h-3.5 w-3.5" />
-                          Sửa
+                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
                         </button>
                         <button
                           type="button"
+                          aria-label={`${d.isActive ? "Khóa" : "Mở khóa"} tài khoản ${d.fullName}`}
+                          title={d.isActive ? "Khóa tài khoản" : "Mở khóa tài khoản"}
                           disabled={rowActionsDisabled}
                           onClick={() => toggleActiveMutation.mutate(d)}
-                          className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1.5 font-semibold disabled:opacity-50 ${
+                          className={`${ROW_ACTION_CLASS} ${
                             d.isActive
-                              ? "border-rose-200 text-rose-600 hover:bg-rose-50"
-                              : "border-emerald-200 text-emerald-700 hover:bg-emerald-50"
+                              ? "border-amber-200 text-amber-700 hover:bg-amber-50 focus-visible:outline-amber-600"
+                              : "border-emerald-200 text-emerald-700 hover:bg-emerald-50 focus-visible:outline-emerald-600"
                           }`}
                         >
                           {d.isActive ? (
-                            <>
-                              <Lock className="h-3.5 w-3.5" /> Khóa
-                            </>
+                            <Lock className="h-3.5 w-3.5" aria-hidden="true" />
                           ) : (
-                            <>
-                              <Unlock className="h-3.5 w-3.5" /> Mở khóa
-                            </>
+                            <Unlock className="h-3.5 w-3.5" aria-hidden="true" />
                           )}
                         </button>
                         <button
                           type="button"
                           aria-label={`Xóa tài xế ${d.fullName}`}
+                          title="Xóa tài xế"
                           disabled={rowActionsDisabled}
                           onClick={() => setDeleteTargets([d])}
-                          className="inline-flex items-center gap-1 rounded-lg border border-rose-200 px-2.5 py-1.5 font-semibold text-rose-600 hover:bg-rose-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-600 disabled:opacity-50"
+                          className={`${ROW_ACTION_CLASS} border-rose-200 text-rose-600 hover:bg-rose-50 focus-visible:outline-rose-600`}
                         >
                           <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                          Xóa
                         </button>
                       </div>
                     </td>

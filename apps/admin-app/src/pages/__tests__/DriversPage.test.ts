@@ -39,19 +39,45 @@ function render(drivers?: Profile[]) {
 const bulkButton = (html: string) =>
   html.match(/<button[^>]*>(?:(?!<\/button>).)*Xóa đã chọn(?:(?!<\/button>).)*/)?.[0];
 
+const licenceRows = (html: string) =>
+  html
+    .match(/<div class="flex flex-col items-start gap-1">(.*?)<\/div>/)?.[1]
+    ?.match(/<(span|p)\b.*?<\/\1>/g) ?? [];
+
+const rowActions = (html: string) =>
+  html.match(/<button[^>]*\bsize-8\b[^>]*>.*?<\/button>/g) ?? [];
+
 describe("DriversPage", () => {
-  it("shows the short licence badge above experience and GPLX", () => {
-    const html = render([base]);
-    expect(html).toMatch(/>B2<\/span><p[^>]*>5 năm kinh nghiệm • GPLX: 790192004512<\/p>/);
-    expect(html).not.toContain("Bằng B2");
-    expect(html).not.toContain("Số sàn");
+  it("stacks licence badge, GPLX tag and experience in order", () => {
+    const [badge, gplx, experience, ...rest] = licenceRows(render([base]));
+    expect(badge).toMatch(/^<span class="[^"]*\btext-xs\b[^"]*">B2<\/span>$/);
+    expect(gplx).toMatch(
+      /^<span class="[^"]*text-\[13px\][^"]*">GPLX: 790192004512<\/span>$/
+    );
+    expect(experience).toMatch(
+      /^<p class="[^"]*text-\[11px\][^"]*">5 năm kinh nghiệm<\/p>$/
+    );
+    expect(rest).toEqual([]);
+  });
+
+  it.each([null, ""])("hides the GPLX row for licence number %j", (licenseNumber) => {
+    const html = render([{ ...base, licenseNumber }]);
+    const rows = licenceRows(html);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toContain(">B2</span>");
+    expect(rows[1]).toMatch(/text-\[11px\][^>]*>5 năm kinh nghiệm<\/p>$/);
+    expect(html).not.toContain("GPLX:");
   });
 
   it("handles a driver without licence details", () => {
-    const html = render([
-      { ...base, licenseClass: null, licenseNumber: null, experienceYears: null }
-    ]);
-    expect(html).toMatch(/>Chưa có bằng<\/span><p[^>]*>Chưa rõ KN<\/p>/);
+    const rows = licenceRows(
+      render([
+        { ...base, licenseClass: null, licenseNumber: null, experienceYears: null }
+      ])
+    );
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toContain(">Chưa có bằng</span>");
+    expect(rows[1]).toContain(">Chưa rõ KN</p>");
   });
 
   it("opens a valid CCCD link in a new tab", () => {
@@ -73,11 +99,36 @@ describe("DriversPage", () => {
     }
   );
 
-  it("labels the checkboxes and the row delete button", () => {
+  it.each([
+    [true, "Khóa tài khoản", "lucide-lock", "amber"],
+    [false, "Mở khóa tài khoản", "lucide-lock-open", "emerald"]
+  ])(
+    "renders labelled icon-only row actions when isActive is %s",
+    (isActive, lockTitle, lockIcon, lockColor) => {
+      const buttons = rowActions(render([{ ...base, isActive }]));
+      const expected = [
+        ["Sửa tài xế", "lucide-pencil", "slate"],
+        [lockTitle, lockIcon, lockColor],
+        ["Xóa tài xế", "lucide-trash2", "rose"]
+      ];
+      expect(buttons).toHaveLength(expected.length);
+      expected.forEach(([title, icon, color], i) => {
+        const button = buttons[i];
+        expect(button).toContain(`aria-label="${title} Nguyễn Văn A"`);
+        expect(button).toContain(`title="${title}"`);
+        expect(button).toContain(`border-${color}-200`);
+        expect(button).toContain("focus-visible:outline-2");
+        expect(button).toMatch(new RegExp(`<svg[^>]*\\b${icon}[ "]`));
+        expect(button).toMatch(/<svg[^>]*aria-hidden="true"/);
+        expect(button.replace(/<[^>]*>/g, "")).toBe("");
+      });
+    }
+  );
+
+  it("labels the checkboxes", () => {
     const html = render([base]);
     expect(html).toContain('aria-label="Chọn tất cả tài xế"');
     expect(html).toContain('aria-label="Chọn tài xế Nguyễn Văn A"');
-    expect(html).toContain('aria-label="Xóa tài xế Nguyễn Văn A"');
   });
 
   it("disables bulk delete with nothing selected, in every list state", () => {
