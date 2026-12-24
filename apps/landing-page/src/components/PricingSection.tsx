@@ -1,8 +1,31 @@
-import { PRICING_DISCLAIMER, PRICING_TIERS, type BookingServiceOption } from "../data/pricing";
+import {
+  ArrowRight,
+  Calendar,
+  ClipboardCheck,
+  Clock3,
+  Route,
+  ShieldCheck,
+  Wine,
+} from "lucide-react";
+import {
+  PRICING_DISCLAIMER,
+  PRICING_TIERS,
+  type BookingServiceOption,
+  type PricingTierIcon,
+} from "../data/pricing";
 
 export interface PricingSectionProps {
   onSelectService?: (serviceType: BookingServiceOption) => void;
 }
+
+const ICON_MAP: Record<PricingTierIcon, typeof Wine> = {
+  wine: Wine,
+  inspection: ClipboardCheck,
+  clock: Clock3,
+  calendar: Calendar,
+  route: Route,
+  shield: ShieldCheck,
+};
 
 export function PricingSection({ onSelectService }: PricingSectionProps) {
   return (
@@ -18,56 +41,38 @@ export function PricingSection({ onSelectService }: PricingSectionProps) {
           </p>
         </div>
 
-        <div className="pricing-table-wrap" data-reveal="">
-          <table className="pricing-table">
-            <thead>
-              <tr>
-                <th scope="col" className="pricing-col-service">Dịch vụ</th>
-                <th scope="col" className="pricing-col-scope">Phạm vi &amp; Quyền lợi</th>
-                <th scope="col" className="pricing-col-price">Giá tham khảo</th>
-                <th scope="col" className="pricing-col-action">Đặt chuyến</th>
-              </tr>
-            </thead>
-            <tbody>
-              {PRICING_TIERS.map((tier) => (
-                <tr
-                  key={tier.id}
-                  className="pricing-row"
-                  data-featured={tier.featured ? "true" : undefined}
-                >
-                  <th scope="row" className="pricing-cell-service">
-                    <span className="pricing-service-header">
-                      <span className="pricing-service-name">{tier.name}</span>
-                      {tier.featured && tier.badge && (
-                        <span className="pricing-badge">{tier.badge}</span>
-                      )}
-                    </span>
-                    <span className="pricing-mobile-scope">{tier.scopeNote}</span>
-                  </th>
-                  <td className="pricing-col-scope">{tier.scopeNote}</td>
-                  <td className="pricing-cell-price">
-                    <span className="pricing-price-stack">
-                      <span className="pricing-prefix">{tier.pricePrefix}</span>{" "}
-                      <strong className="pricing-amount">{tier.priceAmount}</strong>{" "}
-                      <span className="pricing-unit">{tier.priceUnit}</span>
-                    </span>
-                  </td>
-                  <td className="pricing-cell-action">
-                    <a
-                      href="#booking"
-                      className={tier.featured ? "button button-primary pricing-cta" : "button button-outline pricing-cta"}
-                      aria-label={`${tier.ctaLabel} — ${tier.name}`}
-                      onClick={() => onSelectService?.(tier.bookingServiceType)}
-                    >
-                      <span className="pricing-cta-desktop">{tier.ctaLabel}</span>
-                      <span className="pricing-cta-mobile" aria-hidden="true">{tier.mobileCtaLabel}</span>
-                    </a>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ul className="pricing-grid" data-reveal="stagger">
+          {PRICING_TIERS.map((tier) => {
+            const Icon = ICON_MAP[tier.icon];
+            return (
+              <li
+                key={tier.id}
+                className="pricing-card"
+                data-featured={tier.featured ? "true" : undefined}
+              >
+                <span className="pricing-card-icon" aria-hidden="true">
+                  <Icon size={24} strokeWidth={2} />
+                </span>
+                <div className="pricing-card-body">
+                  <h3 className="pricing-card-title">{tier.name}</h3>
+                  <p className="pricing-card-desc">{tier.description}</p>
+                </div>
+                <div className="pricing-card-footer">
+                  <span className="pricing-card-price">{tier.priceLabel}</span>
+                  <a
+                    href="#booking"
+                    className="pricing-card-cta"
+                    aria-label={`${tier.ctaLabel} — ${tier.name}`}
+                    onClick={() => onSelectService?.(tier.bookingServiceType)}
+                  >
+                    <span>{tier.ctaLabel}</span>
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </a>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
 
         <p className="pricing-disclaimer">{PRICING_DISCLAIMER}</p>
       </div>

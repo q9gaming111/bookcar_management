@@ -356,7 +356,7 @@ describe("BookingSection live estimate, state sync, fallback & Zalo copy (AC-08,
   it("shows estimate only with serviceType + both resolved coords, updates price immediately on service change with 0 API calls, and clears coords on manual edit", () => {
     const searchSpy = vi.fn();
     let state = createInitialBookingState({
-      serviceType: "Lái hộ nội thành",
+      serviceType: "Thuê tài xế theo giờ",
       requestId: 1
     });
 
@@ -381,8 +381,8 @@ describe("BookingSection live estimate, state sync, fallback & Zalo copy (AC-08,
     });
     const cityEstimate = computeBookingEstimate(state);
     expect(cityEstimate).not.toBeNull();
-    expect(cityEstimate!.serviceType).toBe("Lái hộ nội thành");
-    expect(cityEstimate!.estimatedPriceVnd).toBe(199_000);
+    expect(cityEstimate!.serviceType).toBe("Thuê tài xế theo giờ");
+    expect(cityEstimate!.estimatedPriceVnd).toBe(500_000);
     expect(cityEstimate!.note).toBeUndefined();
 
     // Render estimate panel -> shows ~km, ~price, disclaimer, attribution, and NO one-way note
@@ -401,14 +401,14 @@ describe("BookingSection live estimate, state sync, fallback & Zalo copy (AC-08,
     // Switch serviceType -> recalculates immediately with 0 geo API calls
     state = bookingSectionReducer(state, {
       type: "set_service_type",
-      serviceType: "Lái hộ sau tiệc"
+      serviceType: "Bạn uống tôi lái"
     });
     const afterPartyEstimate = computeBookingEstimate(state);
     expect(afterPartyEstimate).not.toBeNull();
-    expect(afterPartyEstimate!.estimatedPriceVnd).toBe(299_000);
+    expect(afterPartyEstimate!.estimatedPriceVnd).toBe(500_000);
     expect(searchSpy).not.toHaveBeenCalled();
 
-    // Switch to "Lái hộ đi tỉnh" with intercity destination -> shows one-way note
+    // Switch to "Thuê tài xế đường dài" with intercity destination -> shows one-way note
     state = bookingSectionReducer(state, {
       type: "select_destination_place",
       value: formatSuggestionAddress(VUNG_TAU),
@@ -417,12 +417,12 @@ describe("BookingSection live estimate, state sync, fallback & Zalo copy (AC-08,
     });
     state = bookingSectionReducer(state, {
       type: "set_service_type",
-      serviceType: "Lái hộ đi tỉnh"
+      serviceType: "Thuê tài xế đường dài"
     });
     const longDistanceEstimate = computeBookingEstimate(state);
     expect(longDistanceEstimate).not.toBeNull();
     expect(longDistanceEstimate!.note).toBe(ONE_WAY_ESTIMATE_NOTE);
-    expect(longDistanceEstimate!.estimatedPriceVnd).toBeGreaterThan(799_000);
+    expect(longDistanceEstimate!.estimatedPriceVnd).toBeGreaterThan(760_000);
 
     const longDistancePanelHtml = renderToString(
       createElement(BookingEstimatePanel, {
@@ -456,7 +456,7 @@ describe("BookingSection live estimate, state sync, fallback & Zalo copy (AC-08,
     // Manual input without destination passes validation
     expect(
       validateBookingSubmission({
-        serviceType: "Lái hộ nội thành",
+        serviceType: "Thuê tài xế theo giờ",
         pickup: "123 Lê Lợi, Quận 1",
         destination: "",
         name: "Nguyễn Văn A",
@@ -468,7 +468,7 @@ describe("BookingSection live estimate, state sync, fallback & Zalo copy (AC-08,
     // Manual input with destination (no coordinates) also passes validation
     expect(
       validateBookingSubmission({
-        serviceType: "Lái hộ sau tiệc",
+        serviceType: "Bạn uống tôi lái",
         pickup: "Quán ăn Quận 3",
         destination: "Chung cư Quận 7",
         name: "Trần Thị B",
@@ -491,7 +491,7 @@ describe("BookingSection live estimate, state sync, fallback & Zalo copy (AC-08,
 
     expect(
       validateBookingSubmission({
-        serviceType: "Lái hộ nội thành",
+        serviceType: "Thuê tài xế theo giờ",
         pickup: "",
         destination: "",
         name: "A",
@@ -502,7 +502,7 @@ describe("BookingSection live estimate, state sync, fallback & Zalo copy (AC-08,
 
     expect(
       validateBookingSubmission({
-        serviceType: "Lái hộ nội thành",
+        serviceType: "Thuê tài xế theo giờ",
         pickup: "Quận 1",
         destination: "",
         name: "",
@@ -513,7 +513,7 @@ describe("BookingSection live estimate, state sync, fallback & Zalo copy (AC-08,
 
     expect(
       validateBookingSubmission({
-        serviceType: "Lái hộ nội thành",
+        serviceType: "Thuê tài xế theo giờ",
         pickup: "Quận 1",
         destination: "",
         name: "A",
@@ -525,7 +525,7 @@ describe("BookingSection live estimate, state sync, fallback & Zalo copy (AC-08,
 
   it("appends distance & reference price to Zalo copy text when estimate exists, and preserves exact legacy format when absent", () => {
     const submission = {
-      serviceType: "Lái hộ nội thành",
+      serviceType: "Thuê tài xế theo giờ",
       pickup: "Chợ Bến Thành, Quận 1",
       destination: "Sân bay Tân Sơn Nhất, Tân Bình",
       name: "Nguyễn Văn A",
@@ -539,7 +539,7 @@ describe("BookingSection live estimate, state sync, fallback & Zalo copy (AC-08,
     expect(legacyCopy).toBe(
       [
         "Yêu cầu đặt xe Xeho247",
-        "Loại dịch vụ: Lái hộ nội thành",
+        "Loại dịch vụ: Thuê tài xế theo giờ",
         "Điểm đón: Chợ Bến Thành, Quận 1",
         "Điểm đến: Sân bay Tân Sơn Nhất, Tân Bình",
         "Họ và tên: Nguyễn Văn A",
@@ -552,7 +552,7 @@ describe("BookingSection live estimate, state sync, fallback & Zalo copy (AC-08,
 
     // 2. With valid estimate -> appends exact two estimate lines
     const estimate = computeBookingEstimate({
-      serviceType: "Lái hộ nội thành",
+      serviceType: "Thuê tài xế theo giờ",
       pickupPlace: BEN_THANH,
       destinationPlace: TAN_SON_NHAT
     });
@@ -563,7 +563,7 @@ describe("BookingSection live estimate, state sync, fallback & Zalo copy (AC-08,
     expect(enrichedCopy).toBe(
       [
         "Yêu cầu đặt xe Xeho247",
-        "Loại dịch vụ: Lái hộ nội thành",
+        "Loại dịch vụ: Thuê tài xế theo giờ",
         "Điểm đón: Chợ Bến Thành, Quận 1",
         "Điểm đến: Sân bay Tân Sơn Nhất, Tân Bình",
         "Họ và tên: Nguyễn Văn A",
@@ -577,6 +577,32 @@ describe("BookingSection live estimate, state sync, fallback & Zalo copy (AC-08,
 });
 
 describe("BookingSection SSR & hydration determinism (AC-07, AC-09, AC-11)", () => {
+  it("shows no estimate for the monthly service even with both coordinates resolved, and keeps the Zalo copy free of km/price lines", () => {
+    const estimate = computeBookingEstimate({
+      serviceType: "Thuê tài xế tháng",
+      pickupPlace: BEN_THANH,
+      destinationPlace: TAN_SON_NHAT
+    });
+    expect(estimate).toBeNull();
+
+    const copy = formatBookingCopyText(
+      buildBookingDetails(
+        {
+          serviceType: "Thuê tài xế tháng",
+          pickup: "Chợ Bến Thành, Quận 1",
+          destination: "Sân bay Tân Sơn Nhất, Tân Bình",
+          name: "Nguyễn Văn A",
+          phone: "0900000000",
+          notes: ""
+        },
+        estimate
+      )
+    );
+    expect(copy).toContain("Loại dịch vụ: Thuê tài xế tháng");
+    expect(copy).not.toContain("Quãng đường ước tính");
+    expect(copy).not.toContain("Giá tham khảo");
+  });
+
   it("renders deterministic SSR HTML with ARIA combobox fields and zero forbidden SEO fields", () => {
     const html1 = renderToString(createElement(BookingSection));
     const html2 = renderToString(createElement(BookingSection));
