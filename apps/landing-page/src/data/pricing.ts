@@ -25,14 +25,14 @@ export const PRICING_DISCLAIMER =
 export const PRICING_TIERS: readonly PricingTier[] = [
   {
     id: "vehicle-inspection",
-    name: "Đăng kiểm",
+    name: "Đăng kiểm hộ",
     scopeNote: "Nhận xe tận nơi, đưa đi đăng kiểm và giao lại xe",
     pricePrefix: "Từ",
     priceAmount: "800.000đ",
     priceUnit: "/ lượt",
     ctaLabel: "Chọn gói",
     mobileCtaLabel: "Chọn",
-    bookingServiceType: "Đăng kiểm",
+    bookingServiceType: "Đăng kiểm hộ",
   },
   {
     id: "city-trip",

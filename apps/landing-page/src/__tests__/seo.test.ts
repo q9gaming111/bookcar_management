@@ -95,7 +95,7 @@ function assertSectionOrderAndPricing(html: string) {
   expect(tbodyRows).toHaveLength(5);
 
   expect(PRICING_TIERS.map((tier) => tier.name)).toEqual([
-    "Đăng kiểm",
+    "Đăng kiểm hộ",
     "Lái hộ nội thành",
     "Lái hộ sau tiệc",
     "Lái hộ đi tỉnh",

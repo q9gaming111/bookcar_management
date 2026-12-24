@@ -20,7 +20,7 @@ export const HERO_IMAGE_PATH = "/images/top_banner.jpg";
 
 export const serviceOfferCatalog = [
   {
-    name: "Đăng kiểm",
+    name: "Đăng kiểm hộ",
     description: "Tài xế nhận xe tận nơi, đưa xe đi đăng kiểm và giao lại xe cho khách."
   },
   {

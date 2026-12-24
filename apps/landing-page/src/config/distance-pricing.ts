@@ -41,8 +41,8 @@ export const DISTANCE_PRICING_RULES: Readonly<
     extraPerKmVnd: 15_000,
     note: ONE_WAY_ESTIMATE_NOTE
   },
-  "Đăng kiểm": {
-    serviceType: "Đăng kiểm",
+  "Đăng kiểm hộ": {
+    serviceType: "Đăng kiểm hộ",
     basePriceVnd: 800_000,
     baseKm: 10,
     extraPerKmVnd: 15_000
