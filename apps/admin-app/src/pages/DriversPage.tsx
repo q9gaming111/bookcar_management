@@ -3,12 +3,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   AlertCircle,
   ExternalLink,
-  Lock,
   MapPin,
-  Pencil,
   Plus,
   Trash2,
-  Unlock,
   Users
 } from "lucide-react";
 import {
@@ -39,7 +36,7 @@ const CHECKBOX_CLASS =
   "size-4 cursor-pointer rounded accent-indigo-600 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-500 disabled:cursor-not-allowed disabled:opacity-50";
 
 const ROW_ACTION_CLASS =
-  "inline-flex size-8 items-center justify-center rounded-lg border focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center rounded-lg border px-2.5 py-1.5 text-xs font-semibold focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-50";
 
 class FormValidationError extends Error {}
 
@@ -462,17 +459,15 @@ export function DriversPage() {
                         <button
                           type="button"
                           aria-label={`Sửa tài xế ${d.fullName}`}
-                          title="Sửa tài xế"
                           disabled={rowActionsDisabled}
                           onClick={() => openEdit(d)}
                           className={`${ROW_ACTION_CLASS} border-slate-200 text-slate-700 hover:bg-slate-50 focus-visible:outline-indigo-500`}
                         >
-                          <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                          Sửa
                         </button>
                         <button
                           type="button"
                           aria-label={`${d.isActive ? "Khóa" : "Mở khóa"} tài khoản ${d.fullName}`}
-                          title={d.isActive ? "Khóa tài khoản" : "Mở khóa tài khoản"}
                           disabled={rowActionsDisabled}
                           onClick={() => toggleActiveMutation.mutate(d)}
                           className={`${ROW_ACTION_CLASS} ${
@@ -481,21 +476,16 @@ export function DriversPage() {
                               : "border-emerald-200 text-emerald-700 hover:bg-emerald-50 focus-visible:outline-emerald-600"
                           }`}
                         >
-                          {d.isActive ? (
-                            <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                          ) : (
-                            <Unlock className="h-3.5 w-3.5" aria-hidden="true" />
-                          )}
+                          {d.isActive ? "Khóa" : "Mở khóa"}
                         </button>
                         <button
                           type="button"
                           aria-label={`Xóa tài xế ${d.fullName}`}
-                          title="Xóa tài xế"
                           disabled={rowActionsDisabled}
                           onClick={() => setDeleteTargets([d])}
                           className={`${ROW_ACTION_CLASS} border-rose-200 text-rose-600 hover:bg-rose-50 focus-visible:outline-rose-600`}
                         >
-                          <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          Xóa
                         </button>
                       </div>
                     </td>

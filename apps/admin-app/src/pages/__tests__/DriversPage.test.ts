@@ -45,7 +45,9 @@ const licenceRows = (html: string) =>
     ?.match(/<(span|p)\b.*?<\/\1>/g) ?? [];
 
 const rowActions = (html: string) =>
-  html.match(/<button[^>]*\bsize-8\b[^>]*>.*?<\/button>/g) ?? [];
+  html
+    .match(/<td class="px-4 py-3 text-right">\s*<div[^>]*>(.*?)<\/div>\s*<\/td>/s)?.[1]
+    ?.match(/<button[^>]*>.*?<\/button>/g) ?? [];
 
 describe("DriversPage", () => {
   it("stacks licence badge, GPLX tag and experience in order", () => {
@@ -100,27 +102,25 @@ describe("DriversPage", () => {
   );
 
   it.each([
-    [true, "Khóa tài khoản", "lucide-lock", "amber"],
-    [false, "Mở khóa tài khoản", "lucide-lock-open", "emerald"]
+    [true, "Khóa", "Khóa tài khoản", "amber"],
+    [false, "Mở khóa", "Mở khóa tài khoản", "emerald"]
   ])(
-    "renders labelled icon-only row actions when isActive is %s",
-    (isActive, lockTitle, lockIcon, lockColor) => {
+    "renders labelled text-only row actions when isActive is %s",
+    (isActive, lockText, lockLabel, lockColor) => {
       const buttons = rowActions(render([{ ...base, isActive }]));
       const expected = [
-        ["Sửa tài xế", "lucide-pencil", "slate"],
-        [lockTitle, lockIcon, lockColor],
-        ["Xóa tài xế", "lucide-trash2", "rose"]
+        ["Sửa", "Sửa tài xế", "slate"],
+        [lockText, lockLabel, lockColor],
+        ["Xóa", "Xóa tài xế", "rose"]
       ];
       expect(buttons).toHaveLength(expected.length);
-      expected.forEach(([title, icon, color], i) => {
+      expected.forEach(([text, label, color], i) => {
         const button = buttons[i];
-        expect(button).toContain(`aria-label="${title} Nguyễn Văn A"`);
-        expect(button).toContain(`title="${title}"`);
+        expect(button).toContain(`aria-label="${label} Nguyễn Văn A"`);
         expect(button).toContain(`border-${color}-200`);
         expect(button).toContain("focus-visible:outline-2");
-        expect(button).toMatch(new RegExp(`<svg[^>]*\\b${icon}[ "]`));
-        expect(button).toMatch(/<svg[^>]*aria-hidden="true"/);
-        expect(button.replace(/<[^>]*>/g, "")).toBe("");
+        expect(button).not.toContain("<svg");
+        expect(button.replace(/<[^>]*>/g, "")).toBe(text);
       });
     }
   );
