@@ -12,6 +12,9 @@
 --   4. Soft-deleted profiles lose every role check, their own profile row and
 --      all driver RPCs, and can no longer be assigned rides. Admins and
 --      dispatchers still read them (profiles_select_admin) for ride history.
+--   5. soft_delete_drivers (service_role only) checks active rides and deletes
+--      in one transaction. Every RPC that locks a ride locks the driver profile
+--      first, so assigning cannot race with deleting and lock order stays the same.
 -- ============================================================================
 
 begin;
@@ -158,7 +161,8 @@ begin
     end if;
     select license_class into v_driver_license
     from public.profiles
-    where id = p_driver_id and role = 'DRIVER' and is_active = true and deleted_at is null;
+    where id = p_driver_id and role = 'DRIVER' and is_active = true and deleted_at is null
+    for update;
 
     if not found then
       raise exception 'DRIVER_NOT_FOUND';
@@ -226,6 +230,14 @@ begin
   if not public.is_dispatcher_or_admin() then
     raise exception 'FORBIDDEN';
   end if;
+
+  -- Lock order: driver profile(s) by id, then the ride.
+  -- The current driver is locked too because sync_driver_status updates it.
+  perform 1
+  from public.profiles
+  where id in (p_driver_id, (select r.driver_id from public.rides r where r.id = p_ride_id))
+  order by id
+  for update;
 
   select * into v_ride from public.rides where id = p_ride_id for update;
   if not found then
@@ -301,7 +313,8 @@ declare
   v_ride public.rides;
 begin
   select * into v_driver from public.profiles
-  where id = auth.uid() and role = 'DRIVER' and is_active and deleted_at is null;
+  where id = auth.uid() and role = 'DRIVER' and is_active and deleted_at is null
+  for update;
   if not found then
     raise exception 'FORBIDDEN';
   end if;
@@ -376,17 +389,308 @@ end;
 $$;
 
 -- ----------------------------------------------------------------------------
--- 6. FUNCTION EXECUTE PRIVILEGES (same as 003)
+-- 6. RIDE RPCs: same lock order as section 5 (logic unchanged)
+-- ----------------------------------------------------------------------------
+
+create or replace function public.release_ride(
+  p_ride_id uuid,
+  p_reason text
+)
+returns public.rides
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_ride public.rides;
+begin
+  if auth.uid() is null or public.current_user_role() is distinct from 'DRIVER' then
+    raise exception 'FORBIDDEN';
+  end if;
+
+  if nullif(trim(coalesce(p_reason, '')), '') is null then
+    raise exception 'REASON_REQUIRED';
+  end if;
+
+  -- Lock order: driver profile(s) by id, then the ride.
+  perform 1 from public.profiles where id = auth.uid() for update;
+
+  select * into v_ride from public.rides
+  where id = p_ride_id and driver_id = auth.uid()
+  for update;
+  if not found then
+    raise exception 'FORBIDDEN';
+  end if;
+
+  if v_ride.status <> 'ASSIGNED' then
+    raise exception 'INVALID_TRANSITION';
+  end if;
+
+  update public.rides
+  set
+    driver_id = null,
+    status = 'OPEN',
+    dispatch_mode = 'POOL',
+    assigned_at = null
+  where id = p_ride_id
+  returning * into v_ride;
+
+  insert into public.ride_events (ride_id, actor_id, action, from_status, to_status, note)
+  values (v_ride.id, auth.uid(), 'RELEASED', 'ASSIGNED', 'OPEN', 'Tài xế nhả cuốc: ' || trim(p_reason));
+
+  return v_ride;
+end;
+$$;
+
+create or replace function public.advance_ride_status(
+  p_ride_id uuid,
+  p_next_status text,
+  p_driver_note text default null,
+  p_vehicle_condition_note text default null
+)
+returns public.rides
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_ride public.rides;
+  v_is_admin boolean := public.is_dispatcher_or_admin();
+  v_prev_status text;
+  v_active_other integer;
+  v_event_note text;
+begin
+  if not v_is_admin and public.current_user_role() is distinct from 'DRIVER' then
+    raise exception 'FORBIDDEN';
+  end if;
+
+  -- Lock order: driver profile(s) by id, then the ride.
+  perform 1
+  from public.profiles
+  where id = (select r.driver_id from public.rides r where r.id = p_ride_id)
+    and (v_is_admin or id = auth.uid())
+  for update;
+
+  select * into v_ride from public.rides
+  where id = p_ride_id and (v_is_admin or driver_id = auth.uid())
+  for update;
+  if not found then
+    if v_is_admin then
+      raise exception 'RIDE_NOT_FOUND';
+    end if;
+    raise exception 'FORBIDDEN';
+  end if;
+
+  v_prev_status := v_ride.status;
+
+  if not (
+    (v_prev_status = 'ASSIGNED' and p_next_status = 'EN_ROUTE_PICKUP')
+    or (v_prev_status = 'EN_ROUTE_PICKUP' and p_next_status = 'IN_PROGRESS')
+    or (v_prev_status = 'IN_PROGRESS' and p_next_status = 'COMPLETED')
+  ) then
+    raise exception 'INVALID_TRANSITION';
+  end if;
+
+  if p_next_status = 'EN_ROUTE_PICKUP' and v_ride.driver_id is not null then
+    -- Serialize starts for the same driver before checking other active rides.
+    perform 1 from public.profiles where id = v_ride.driver_id for no key update;
+
+    select count(*) into v_active_other
+    from public.rides
+    where driver_id = v_ride.driver_id
+      and id <> v_ride.id
+      and status in ('EN_ROUTE_PICKUP', 'IN_PROGRESS');
+
+    if v_active_other > 0 then
+      raise exception 'DRIVER_BUSY';
+    end if;
+  end if;
+
+  update public.rides
+  set
+    status = p_next_status,
+    en_route_at = case when p_next_status = 'EN_ROUTE_PICKUP' then now() else en_route_at end,
+    started_at = case when p_next_status = 'IN_PROGRESS' then now() else started_at end,
+    completed_at = case when p_next_status = 'COMPLETED' then now() else completed_at end,
+    vehicle_condition_note = case
+      when p_vehicle_condition_note is not null then nullif(trim(p_vehicle_condition_note), '')
+      else vehicle_condition_note
+    end,
+    driver_note = case
+      when p_driver_note is not null then nullif(trim(p_driver_note), '')
+      else driver_note
+    end
+  where id = p_ride_id
+  returning * into v_ride;
+
+  perform public.sync_driver_status(v_ride.driver_id);
+
+  if p_next_status = 'IN_PROGRESS' then
+    v_event_note := coalesce(
+      nullif(trim(coalesce(p_vehicle_condition_note, '')), ''),
+      nullif(trim(coalesce(p_driver_note, '')), ''),
+      'Đã nhận xe khách và bắt đầu lái hộ'
+    );
+  elsif p_next_status = 'COMPLETED' then
+    v_event_note := coalesce(
+      nullif(trim(coalesce(p_driver_note, '')), ''),
+      'Đã bàn giao xe khách và hoàn thành chuyến'
+    );
+  else
+    v_event_note := coalesce(
+      nullif(trim(coalesce(p_driver_note, '')), ''),
+      'Tài xế bắt đầu di chuyển đến điểm nhận xe khách'
+    );
+  end if;
+
+  insert into public.ride_events (ride_id, actor_id, action, from_status, to_status, note)
+  values (v_ride.id, auth.uid(), 'STATUS_CHANGED', v_prev_status, p_next_status, v_event_note);
+
+  return v_ride;
+end;
+$$;
+
+create or replace function public.cancel_ride(
+  p_ride_id uuid,
+  p_reason text
+)
+returns public.rides
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+declare
+  v_ride public.rides;
+  v_prev_status text;
+  v_driver_id uuid;
+begin
+  if not public.is_dispatcher_or_admin() then
+    raise exception 'FORBIDDEN';
+  end if;
+
+  if nullif(trim(coalesce(p_reason, '')), '') is null then
+    raise exception 'REASON_REQUIRED';
+  end if;
+
+  -- Lock order: driver profile(s) by id, then the ride.
+  perform 1
+  from public.profiles
+  where id = (select r.driver_id from public.rides r where r.id = p_ride_id)
+  for update;
+
+  select * into v_ride from public.rides where id = p_ride_id for update;
+  if not found then
+    raise exception 'RIDE_NOT_FOUND';
+  end if;
+
+  if v_ride.status in ('COMPLETED', 'CANCELLED') then
+    raise exception 'INVALID_TRANSITION';
+  end if;
+
+  v_prev_status := v_ride.status;
+  v_driver_id := v_ride.driver_id;
+
+  update public.rides
+  set
+    status = 'CANCELLED',
+    cancelled_at = now(),
+    cancel_reason = trim(p_reason)
+  where id = p_ride_id
+  returning * into v_ride;
+
+  perform public.sync_driver_status(v_driver_id);
+
+  insert into public.ride_events (ride_id, actor_id, action, from_status, to_status, note)
+  values (v_ride.id, auth.uid(), 'CANCELLED', v_prev_status, 'CANCELLED', 'Lý do hủy: ' || trim(p_reason));
+
+  return v_ride;
+end;
+$$;
+
+-- ----------------------------------------------------------------------------
+-- 7. ATOMIC SOFT DELETE (service_role only)
+-- ----------------------------------------------------------------------------
+
+-- Locks the target profiles, then checks and soft-deletes them all or none.
+-- Returns the previous state so the API can restore it if the Auth update fails.
+-- Errors: DRIVER_NOT_FOUND, or DRIVER_HAS_ACTIVE_RIDE with DETAIL set to a JSON
+-- array of the blocked drivers: [{"id": "...", "fullName": "..."}].
+create or replace function public.soft_delete_drivers(p_driver_ids uuid[])
+returns table (
+  deleted_driver_id uuid,
+  previous_is_active boolean,
+  previous_driver_status text
+)
+language plpgsql
+set search_path = public, pg_temp
+as $$
+declare
+  v_ids uuid[];
+  v_valid_count integer;
+  v_blocked jsonb;
+begin
+  select array_agg(distinct t.id) into v_ids from unnest(p_driver_ids) as t(id);
+  if v_ids is null then
+    raise exception 'DRIVER_NOT_FOUND';
+  end if;
+
+  perform 1 from public.profiles p where p.id = any(v_ids) order by p.id for update;
+
+  select count(*) into v_valid_count
+  from public.profiles p
+  where p.id = any(v_ids) and p.role = 'DRIVER' and p.deleted_at is null;
+  if v_valid_count <> cardinality(v_ids) then
+    raise exception 'DRIVER_NOT_FOUND';
+  end if;
+
+  -- Separate statement: sees rides committed while waiting for the locks.
+  select jsonb_agg(jsonb_build_object('id', p.id, 'fullName', p.full_name) order by p.full_name, p.id)
+  into v_blocked
+  from public.profiles p
+  where p.id = any(v_ids)
+    and exists (
+      select 1 from public.rides r
+      where r.driver_id = p.id
+        and r.status in ('ASSIGNED', 'EN_ROUTE_PICKUP', 'IN_PROGRESS')
+    );
+  if v_blocked is not null then
+    raise exception 'DRIVER_HAS_ACTIVE_RIDE' using detail = v_blocked::text;
+  end if;
+
+  return query
+  with previous as (
+    select p.id, p.is_active, p.driver_status
+    from public.profiles p
+    where p.id = any(v_ids)
+  ), deleted as (
+    update public.profiles p
+    set deleted_at = now(), is_active = false, driver_status = 'OFFLINE'
+    where p.id = any(v_ids)
+    returning p.id
+  )
+  select previous.id, previous.is_active, previous.driver_status
+  from previous
+  join deleted on deleted.id = previous.id
+  order by previous.id;
+end;
+$$;
+
+-- ----------------------------------------------------------------------------
+-- 8. FUNCTION EXECUTE PRIVILEGES (003 grants + service_role-only soft delete)
 -- ----------------------------------------------------------------------------
 
 revoke execute on function
   public.guard_profiles_client_writes(),
+  public.soft_delete_drivers(uuid[]),
   public.current_user_role(),
   public.is_dispatcher_or_admin(),
   public.create_ride(text, text, text, text, text, text, integer, text, boolean, timestamptz, text, uuid, uuid, text, text, text, text),
   public.assign_ride(uuid, uuid),
   public.claim_ride(uuid),
-  public.set_driver_status(text)
+  public.set_driver_status(text),
+  public.release_ride(uuid, text),
+  public.advance_ride_status(uuid, text, text, text),
+  public.cancel_ride(uuid, text)
 from public, anon, authenticated;
 
 grant execute on function public.current_user_role() to authenticated;
@@ -395,5 +699,9 @@ grant execute on function public.create_ride(text, text, text, text, text, text,
 grant execute on function public.assign_ride(uuid, uuid) to authenticated;
 grant execute on function public.claim_ride(uuid) to authenticated;
 grant execute on function public.set_driver_status(text) to authenticated;
+grant execute on function public.release_ride(uuid, text) to authenticated;
+grant execute on function public.advance_ride_status(uuid, text, text, text) to authenticated;
+grant execute on function public.cancel_ride(uuid, text) to authenticated;
+grant execute on function public.soft_delete_drivers(uuid[]) to service_role;
 
 commit;
