@@ -52,7 +52,7 @@ describe("DriversPage", () => {
     const [badge, gplx, experience, ...rest] = licenceRows(render([base]));
     expect(badge).toMatch(/^<span class="[^"]*\btext-xs\b[^"]*">B2<\/span>$/);
     expect(gplx).toMatch(
-      /^<span class="[^"]*text-\[13px\][^"]*">GPLX: 790192004512<\/span>$/
+      /^<span class="[^"]*text-\[11px\][^"]*">GPLX:790192004512<\/span>$/
     );
     expect(experience).toMatch(
       /^<p class="[^"]*text-\[11px\][^"]*">5 năm kinh nghiệm<\/p>$/

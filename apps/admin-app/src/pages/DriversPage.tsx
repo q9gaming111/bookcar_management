@@ -427,8 +427,8 @@ export function DriversPage() {
                           <span className="text-slate-400">Chưa có bằng</span>
                         )}
                         {d.licenseNumber ? (
-                          <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono font-semibold text-[13px] whitespace-nowrap text-slate-700">
-                            {`GPLX: ${d.licenseNumber}`}
+                          <span className="inline-flex items-center rounded-md border border-slate-200 bg-slate-100 px-2 py-0.5 font-mono font-semibold text-[11px] whitespace-nowrap text-slate-700">
+                            {`GPLX:${d.licenseNumber}`}
                           </span>
                         ) : null}
                         <p className="text-[11px] text-slate-500">
