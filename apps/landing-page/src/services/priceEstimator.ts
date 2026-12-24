@@ -27,7 +27,7 @@ export function getDistancePricingRule(
   if (!Object.prototype.hasOwnProperty.call(DISTANCE_PRICING_RULES, serviceType)) {
     return null;
   }
-  return DISTANCE_PRICING_RULES[serviceType as BookingServiceOption];
+  return DISTANCE_PRICING_RULES[serviceType as BookingServiceOption] ?? null;
 }
 
 export function formatVndAmount(amountVnd: number): string {

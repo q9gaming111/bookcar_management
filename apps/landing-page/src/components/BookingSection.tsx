@@ -16,11 +16,12 @@ const bookingContacts = [
 ];
 
 export const serviceTypeOptions = [
+  "Bạn uống tôi lái",
   "Đăng kiểm hộ",
-  "Lái hộ sau tiệc",
-  "Lái hộ nội thành",
-  "Lái hộ đi tỉnh",
-  "Giao nhận xe hộ",
+  "Thuê tài xế theo giờ",
+  "Thuê tài xế theo ngày",
+  "Thuê tài xế đường dài",
+  "Thuê tài xế tháng",
 ] as const;
 
 export interface SelectedServiceSelection {

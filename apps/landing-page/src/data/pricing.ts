@@ -1,21 +1,27 @@
 export type BookingServiceOption =
-  | "Đăng kiểm"
-  | "Lái hộ sau tiệc"
-  | "Lái hộ nội thành"
-  | "Lái hộ đi tỉnh"
-  | "Giao nhận xe hộ";
+  | "Bạn uống tôi lái"
+  | "Đăng kiểm hộ"
+  | "Thuê tài xế theo giờ"
+  | "Thuê tài xế theo ngày"
+  | "Thuê tài xế đường dài"
+  | "Thuê tài xế tháng";
+
+export type PricingTierIcon =
+  | "wine"
+  | "inspection"
+  | "clock"
+  | "calendar"
+  | "route"
+  | "shield";
 
 export interface PricingTier {
   id: string;
   name: string;
-  scopeNote: string;
-  badge?: string;
-  featured?: boolean;
-  pricePrefix: string;
-  priceAmount: string;
-  priceUnit: string;
+  description: string;
+  icon: PricingTierIcon;
+  priceLabel: string;
   ctaLabel: string;
-  mobileCtaLabel: string;
+  featured?: boolean;
   bookingServiceType: BookingServiceOption;
 }
 
@@ -24,60 +30,58 @@ export const PRICING_DISCLAIMER =
 
 export const PRICING_TIERS: readonly PricingTier[] = [
   {
+    id: "drink-and-drive",
+    name: "Bạn uống tôi lái",
+    description: "Đã uống rượu bia",
+    icon: "wine",
+    priceLabel: "Từ 500.000đ / 3 giờ",
+    ctaLabel: "Đặt ngay",
+    bookingServiceType: "Bạn uống tôi lái",
+  },
+  {
     id: "vehicle-inspection",
     name: "Đăng kiểm hộ",
-    scopeNote: "Nhận xe tận nơi, đưa đi đăng kiểm và giao lại xe",
-    pricePrefix: "Từ",
-    priceAmount: "800.000đ",
-    priceUnit: "/ lượt",
-    ctaLabel: "Chọn gói",
-    mobileCtaLabel: "Chọn",
+    description: "Nhận xe tận nơi, đưa đi đăng kiểm và giao lại xe",
+    icon: "inspection",
+    priceLabel: "Từ 800.000đ / lượt",
+    ctaLabel: "Đặt ngay",
+    featured: true,
     bookingServiceType: "Đăng kiểm hộ",
   },
   {
-    id: "city-trip",
-    name: "Lái hộ nội thành",
-    scopeNote: "Đưa đón trong phố (mốc ≤ 10km đầu), có mặt sau 15–20 phút",
-    pricePrefix: "Từ",
-    priceAmount: "199.000đ",
-    priceUnit: "/ chuyến",
-    ctaLabel: "Chọn gói",
-    mobileCtaLabel: "Chọn",
-    bookingServiceType: "Lái hộ nội thành",
-  },
-  {
-    id: "after-party",
-    name: "Lái hộ sau tiệc",
-    scopeNote: "Phục vụ 24/7 xuyên đêm & lễ Tết, đưa cả người và xe về tận nhà/hầm",
-    badge: "Phổ biến nhất",
-    featured: true,
-    pricePrefix: "Từ",
-    priceAmount: "299.000đ",
-    priceUnit: "/ chuyến",
+    id: "hourly-driver",
+    name: "Thuê tài xế theo giờ",
+    description: "Cần tài xế vài giờ đi họp, đi sự kiện, đưa đón khách hay chạy việc trong phố",
+    icon: "clock",
+    priceLabel: "Từ 500.000đ / 3 giờ",
     ctaLabel: "Đặt ngay",
-    mobileCtaLabel: "Đặt",
-    bookingServiceType: "Lái hộ sau tiệc",
+    bookingServiceType: "Thuê tài xế theo giờ",
   },
   {
-    id: "long-distance",
-    name: "Lái hộ đi tỉnh",
-    scopeNote: "Chuyến 1 chiều, khứ hồi trong ngày hoặc dài ngày, chốt giá trọn gói",
-    pricePrefix: "Từ",
-    priceAmount: "799.000đ",
-    priceUnit: "/ lộ trình",
-    ctaLabel: "Báo giá",
-    mobileCtaLabel: "Chọn",
-    bookingServiceType: "Lái hộ đi tỉnh",
+    id: "daily-driver",
+    name: "Thuê tài xế theo ngày",
+    description: "Đi công tác, du lịch, sự kiện cả ngày",
+    icon: "calendar",
+    priceLabel: "Từ 760.000đ / ngày",
+    ctaLabel: "Đặt ngay",
+    bookingServiceType: "Thuê tài xế theo ngày",
   },
   {
-    id: "car-delivery",
-    name: "Giao nhận xe hộ",
-    scopeNote: "Nhận/giao xe tận nơi đi bảo dưỡng, chăm sóc xe, chụp ảnh biên bản 4 góc",
-    pricePrefix: "Từ",
-    priceAmount: "249.000đ",
-    priceUnit: "/ lượt",
-    ctaLabel: "Chọn gói",
-    mobileCtaLabel: "Chọn",
-    bookingServiceType: "Giao nhận xe hộ",
+    id: "long-distance-driver",
+    name: "Thuê tài xế đường dài",
+    description: "Về quê, đi công tác tỉnh xa, du lịch nhiều ngày",
+    icon: "route",
+    priceLabel: "Từ 760.000đ / ngày",
+    ctaLabel: "Đặt ngay",
+    bookingServiceType: "Thuê tài xế đường dài",
+  },
+  {
+    id: "monthly-driver",
+    name: "Thuê tài xế tháng",
+    description: "Cần một tài xế cố định đưa đón hằng ngày cho gia đình, sếp hoặc doanh nghiệp",
+    icon: "shield",
+    priceLabel: "Báo giá theo gói tháng",
+    ctaLabel: "Đặt ngay",
+    bookingServiceType: "Thuê tài xế tháng",
   },
 ];

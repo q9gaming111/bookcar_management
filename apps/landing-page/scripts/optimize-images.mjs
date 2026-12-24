@@ -12,7 +12,9 @@ const publicDir = path.join(appDir, "public");
 const imagesDir = path.join(publicDir, "images");
 // Framed horizontal logo (transparent outside the rounded frame): header, footer, 404 page and OG image
 const horizontalLogoSourcePath = path.join(scriptDir, "assets", "logo-horizontal-source.png");
-// Square stacked logo (1024x1024, opaque): app icons and structured data
+// Square stacked logo (1024x1024, opaque) in the logo_v5 colors: structured data
+const squareLogoSourcePath = path.join(scriptDir, "assets", "logo-square-source.png");
+// Square stacked logo (1024x1024, opaque): app icons
 const iconSourcePath = path.join(scriptDir, "assets", "logo-icon-source.png");
 // Driver + car only (1024x1024): the wordmark is illegible in a browser tab
 const faviconSourcePath = path.join(scriptDir, "assets", "logo-favicon-source.png");
@@ -92,7 +94,7 @@ async function generateLogosAndFavicons() {
     .toFile(path.join(imagesDir, "logo-horizontal.png"));
 
   // Square logo referenced by the structured data
-  await sharp(logoBuffer)
+  await sharp(await fs.readFile(squareLogoSourcePath))
     .resize(512, 512, { kernel: sharp.kernel.lanczos3 })
     .jpeg({ quality: 90, mozjpeg: true, progressive: true })
     .toFile(path.join(imagesDir, "logo.jpg"));
@@ -141,10 +143,10 @@ async function generateOgImage() {
     .toBuffer();
 
   const ogLogoLeft = 56;
-  const ogLogoTop = 28;
+  const ogLogoTop = 36;
 
   const ogLogo = await sharp(logoBuffer)
-    .resize({ height: 120, kernel: sharp.kernel.lanczos3 })
+    .resize({ width: 236, kernel: sharp.kernel.lanczos3 })
     .png()
     .toBuffer();
 

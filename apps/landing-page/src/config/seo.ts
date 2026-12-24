@@ -1,4 +1,5 @@
 import { faqItems } from "../data/faq";
+import { PRICING_TIERS } from "../data/pricing";
 import { SCHEMA_CITY_SERVED } from "../data/service-areas";
 import type { ContactConfig } from "./contact-defaults";
 
@@ -18,28 +19,8 @@ export const LOGO_IMAGE_HEIGHT = 512;
 export const LOGO_IMAGE_ALT = "Logo Xế Hộ 24/7 TP. Hồ Chí Minh";
 export const HERO_IMAGE_PATH = "/images/top_banner.jpg";
 
-export const serviceOfferCatalog = [
-  {
-    name: "Đăng kiểm hộ",
-    description: "Tài xế nhận xe tận nơi, đưa xe đi đăng kiểm và giao lại xe cho khách."
-  },
-  {
-    name: "Lái hộ sau tiệc",
-    description: "Tài xế đến đón và lái chính xe của khách về nhà an toàn sau khi dùng rượu bia."
-  },
-  {
-    name: "Lái hộ nội thành",
-    description: "Đưa đón đi làm, gặp đối tác hoặc ra sân bay Tân Sơn Nhất bằng chính xe của khách."
-  },
-  {
-    name: "Lái hộ đi tỉnh",
-    description: "Tài xế đường dài cho chuyến công tác, du lịch gia đình hoặc về quê liên tỉnh."
-  },
-  {
-    name: "Giao nhận xe hộ",
-    description: "Nhận và giao xe tận nơi khi khách cần bảo dưỡng hoặc chăm sóc xe."
-  }
-] as const;
+// Same names and descriptions as the pricing cards; prices stay out of the structured data
+export const serviceOfferCatalog = PRICING_TIERS.map(({ name, description }) => ({ name, description }));
 
 export function normalizeSiteUrl(raw?: string): string {
   const value = raw?.trim() || DEFAULT_SITE_URL;

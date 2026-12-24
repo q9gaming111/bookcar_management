@@ -7,7 +7,7 @@ export function Brand({ loading }: { loading: "eager" | "lazy" }) {
           className="brand-logo"
           src="/images/logo-horizontal.png"
           width="164"
-          height="84"
+          height="72"
           alt="Logo Xế Hộ 24/7 TP. Hồ Chí Minh"
           loading={loading}
           decoding="async"

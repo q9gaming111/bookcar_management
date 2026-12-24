@@ -53,49 +53,46 @@ function collectElementsByType<P = ElementProps>(
 }
 
 describe("PricingSection -> BookingSection CTA pre-fill flow", () => {
-  it("maps all 5 pricing table rows 1:1 with BookingSection serviceTypeOptions", () => {
-    expect(PRICING_TIERS).toHaveLength(5);
+  it("maps all 6 pricing cards 1:1 with BookingSection serviceTypeOptions", () => {
+    expect(PRICING_TIERS).toHaveLength(6);
     expect(PRICING_TIERS.map((tier) => tier.bookingServiceType)).toEqual([
+      "Bạn uống tôi lái",
       "Đăng kiểm hộ",
-      "Lái hộ nội thành",
-      "Lái hộ sau tiệc",
-      "Lái hộ đi tỉnh",
-      "Giao nhận xe hộ",
+      "Thuê tài xế theo giờ",
+      "Thuê tài xế theo ngày",
+      "Thuê tài xế đường dài",
+      "Thuê tài xế tháng",
     ]);
     expect(new Set(PRICING_TIERS.map((tier) => tier.bookingServiceType))).toEqual(
       new Set(serviceTypeOptions),
     );
   });
 
-  it("wires every pricing table row CTA to #booking and pre-fills BookingSection for all 5 rows", () => {
+  it("wires every pricing card CTA to #booking with label 'Đặt ngay' and pre-fills BookingSection for all 6 cards", () => {
     const onSelectService = vi.fn<(serviceType: BookingServiceOption) => void>();
     const tree = PricingSection({ onSelectService });
-    const rows = collectElementsByType<ElementProps>(tree, "tr").filter((el) =>
-      el.props.className?.includes("pricing-row"),
+    const cards = collectElementsByType<ElementProps>(tree, "li").filter((el) =>
+      el.props.className?.includes("pricing-card"),
     );
 
-    expect(rows).toHaveLength(5);
+    expect(cards).toHaveLength(6);
 
     let selectedRequest: SelectedServiceRequest | null = null;
     let bookingState = createInitialBookingState(selectedRequest);
 
-    rows.forEach((row, index) => {
+    cards.forEach((card, index) => {
       const tier = PRICING_TIERS[index];
-      const ctaLinks = collectElementsByType<AnchorProps>(row, "a").filter((el) =>
-        el.props.className?.includes("pricing-cta"),
+      const ctaLinks = collectElementsByType<AnchorProps>(card, "a").filter((el) =>
+        el.props.className?.includes("pricing-card-cta"),
       );
       expect(ctaLinks).toHaveLength(1);
 
       const link = ctaLinks[0];
       expect(link.props.href).toBe("#booking");
-      expect(link.props["aria-label"]).toBe(`${tier.ctaLabel} — ${tier.name}`);
-      expect(link.props.className).toContain(tier.featured ? "button-primary" : "button-outline");
+      expect(link.props["aria-label"]).toBe(`Đặt ngay — ${tier.name}`);
 
       const spans = collectElementsByType<ElementProps>(link, "span");
-      const desktopSpan = spans.find((span) => span.props.className === "pricing-cta-desktop");
-      const mobileSpan = spans.find((span) => span.props.className === "pricing-cta-mobile");
-      expect(desktopSpan?.props.children).toBe(tier.ctaLabel);
-      expect(mobileSpan?.props.children).toBe(tier.mobileCtaLabel);
+      expect(spans[0]?.props.children).toBe("Đặt ngay");
 
       link.props.onClick?.();
       expect(onSelectService).toHaveBeenLastCalledWith(tier.bookingServiceType);
@@ -115,15 +112,14 @@ describe("PricingSection -> BookingSection CTA pre-fill flow", () => {
       );
     });
 
-    expect(onSelectService).toHaveBeenCalledTimes(5);
+    expect(onSelectService).toHaveBeenCalledTimes(6);
   });
 
-  it("increments requestId on repeat clicks of the same row, clears stale validation error, and resets BookingConfirmation", () => {
+  it("increments requestId on repeat clicks of the same card, clears stale validation error, and resets BookingConfirmation", () => {
     let selectedRequest: SelectedServiceRequest | null = null;
     let bookingState = createInitialBookingState(selectedRequest);
     expect(bookingState.serviceType).toBe("");
 
-    // Simulate clicking the featured "Lái hộ sau tiệc" row while form has a stale serviceType validation error
     bookingState = bookingSectionReducer(bookingState, {
       type: "set_error",
       error: { field: "serviceType", message: "Vui lòng chọn loại dịch vụ." },
@@ -139,52 +135,48 @@ describe("PricingSection -> BookingSection CTA pre-fill flow", () => {
       },
     });
     const ctaLinks = collectElementsByType<AnchorProps>(tree, "a").filter((el) =>
-      el.props.className?.includes("pricing-cta"),
+      el.props.className?.includes("pricing-card-cta"),
     );
 
-    const afterPartyIndex = PRICING_TIERS.findIndex((tier) => tier.id === "after-party");
-    expect(afterPartyIndex).toBe(2);
+    const inspectionIndex = PRICING_TIERS.findIndex((tier) => tier.id === "vehicle-inspection");
+    expect(inspectionIndex).toBe(1);
 
-    // 1. First click on "Lái hộ sau tiệc" pre-fills select and clears stale serviceType error
-    ctaLinks[afterPartyIndex].props.onClick?.();
-    expect(selectedRequest).toEqual({ serviceType: "Lái hộ sau tiệc", requestId: 1 });
-    expect(bookingState.serviceType).toBe("Lái hộ sau tiệc");
+    ctaLinks[inspectionIndex].props.onClick?.();
+    expect(selectedRequest).toEqual({ serviceType: "Đăng kiểm hộ", requestId: 1 });
+    expect(bookingState.serviceType).toBe("Đăng kiểm hộ");
     expect(bookingState.error).toBeNull();
     expect(bookingState.details).toBeNull();
 
-    // 2. User manually changes serviceType to another option, then clicks the SAME row again
     bookingState = bookingSectionReducer(bookingState, {
       type: "set_service_type",
-      serviceType: "Lái hộ nội thành",
+      serviceType: "Bạn uống tôi lái",
     });
-    expect(bookingState.serviceType).toBe("Lái hộ nội thành");
+    expect(bookingState.serviceType).toBe("Bạn uống tôi lái");
 
-    ctaLinks[afterPartyIndex].props.onClick?.();
-    expect(selectedRequest).toEqual({ serviceType: "Lái hộ sau tiệc", requestId: 2 });
-    expect(bookingState.serviceType).toBe("Lái hộ sau tiệc");
+    ctaLinks[inspectionIndex].props.onClick?.();
+    expect(selectedRequest).toEqual({ serviceType: "Đăng kiểm hộ", requestId: 2 });
+    expect(bookingState.serviceType).toBe("Đăng kiểm hộ");
 
-    // 3. User submits booking (entering BookingConfirmation), then clicks the SAME row again
     bookingState = bookingSectionReducer(bookingState, {
       type: "submit_success",
       details: [
-        { label: "Loại dịch vụ", value: "Lái hộ sau tiệc" },
+        { label: "Loại dịch vụ", value: "Đăng kiểm hộ" },
         { label: "Số điện thoại", value: "0964344322" },
       ],
     });
     expect(bookingState.details).not.toBeNull();
 
-    ctaLinks[afterPartyIndex].props.onClick?.();
-    expect(selectedRequest).toEqual({ serviceType: "Lái hộ sau tiệc", requestId: 3 });
+    ctaLinks[inspectionIndex].props.onClick?.();
+    expect(selectedRequest).toEqual({ serviceType: "Đăng kiểm hộ", requestId: 3 });
     expect(bookingState.details).toBeNull();
-    expect(bookingState.serviceType).toBe("Lái hộ sau tiệc");
+    expect(bookingState.serviceType).toBe("Đăng kiểm hộ");
     expect(bookingState.error).toBeNull();
 
-    // 4. Clicking another row switches selection cleanly
-    const longDistanceIndex = PRICING_TIERS.findIndex((tier) => tier.id === "long-distance");
-    expect(longDistanceIndex).toBe(3);
+    const longDistanceIndex = PRICING_TIERS.findIndex((tier) => tier.id === "long-distance-driver");
+    expect(longDistanceIndex).toBe(4);
     ctaLinks[longDistanceIndex].props.onClick?.();
-    expect(selectedRequest).toEqual({ serviceType: "Lái hộ đi tỉnh", requestId: 4 });
-    expect(bookingState.serviceType).toBe("Lái hộ đi tỉnh");
+    expect(selectedRequest).toEqual({ serviceType: "Thuê tài xế đường dài", requestId: 4 });
+    expect(bookingState.serviceType).toBe("Thuê tài xế đường dài");
     expect(bookingState.details).toBeNull();
   });
 

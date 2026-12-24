@@ -14,37 +14,37 @@ export const ESTIMATE_DISCLAIMER =
 export const ONE_WAY_ESTIMATE_NOTE = "ước tính 1 chiều";
 
 export const DISTANCE_PRICING_RULES: Readonly<
-  Record<BookingServiceOption, ServiceDistancePricingRule>
+  Partial<Record<BookingServiceOption, ServiceDistancePricingRule>>
 > = {
-  "Lái hộ nội thành": {
-    serviceType: "Lái hộ nội thành",
-    basePriceVnd: 199_000,
-    baseKm: 10,
-    extraPerKmVnd: 15_000
-  },
-  "Lái hộ sau tiệc": {
-    serviceType: "Lái hộ sau tiệc",
-    basePriceVnd: 299_000,
+  "Bạn uống tôi lái": {
+    serviceType: "Bạn uống tôi lái",
+    basePriceVnd: 500_000,
     baseKm: 10,
     extraPerKmVnd: 20_000
-  },
-  "Giao nhận xe hộ": {
-    serviceType: "Giao nhận xe hộ",
-    basePriceVnd: 249_000,
-    baseKm: 10,
-    extraPerKmVnd: 15_000
-  },
-  "Lái hộ đi tỉnh": {
-    serviceType: "Lái hộ đi tỉnh",
-    basePriceVnd: 799_000,
-    baseKm: 50,
-    extraPerKmVnd: 15_000,
-    note: ONE_WAY_ESTIMATE_NOTE
   },
   "Đăng kiểm hộ": {
     serviceType: "Đăng kiểm hộ",
     basePriceVnd: 800_000,
     baseKm: 10,
     extraPerKmVnd: 15_000
+  },
+  "Thuê tài xế theo giờ": {
+    serviceType: "Thuê tài xế theo giờ",
+    basePriceVnd: 500_000,
+    baseKm: 10,
+    extraPerKmVnd: 15_000
+  },
+  "Thuê tài xế theo ngày": {
+    serviceType: "Thuê tài xế theo ngày",
+    basePriceVnd: 760_000,
+    baseKm: 50,
+    extraPerKmVnd: 15_000
+  },
+  "Thuê tài xế đường dài": {
+    serviceType: "Thuê tài xế đường dài",
+    basePriceVnd: 760_000,
+    baseKm: 50,
+    extraPerKmVnd: 15_000,
+    note: ONE_WAY_ESTIMATE_NOTE
   }
 };

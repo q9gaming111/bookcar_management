@@ -69,64 +69,45 @@ function assertSectionOrderAndPricing(html: string) {
   const pricingHtml = pricingSectionMatch![1];
 
   const pricingHeadings = extractHeadingLevels(pricingHtml);
-  expect(pricingHeadings).toEqual([2]);
+  expect(pricingHeadings).toEqual([2, 3, 3, 3, 3, 3, 3]);
   expect(pricingHtml).toContain('id="pricing-title"');
   expect(pricingHtml).toContain("Bảng giá tham khảo");
-  expect(pricingHtml).toContain('<div class="pricing-table-wrap"');
-  expect(pricingHtml).not.toContain('class="pricing-card"');
-  expect(pricingHtml).not.toContain('class="pricing-grid"');
+  expect(pricingHtml).toContain('<ul class="pricing-grid"');
+  expect(pricingHtml).not.toContain('class="pricing-table-wrap"');
 
-  const tableMatch = pricingHtml.match(/<table[^>]+class="pricing-table"[^>]*>([\s\S]*?)<\/table>/i);
-  expect(tableMatch).not.toBeNull();
-  const tableHtml = tableMatch![1];
-
-  const theadMatch = tableHtml.match(/<thead[^>]*>([\s\S]*?)<\/thead>/i);
-  expect(theadMatch).not.toBeNull();
-  const colHeaders = theadMatch![1].match(/<th[^>]+scope="col"[^>]*>/gi) ?? [];
-  expect(colHeaders).toHaveLength(4);
-  expect(theadMatch![1]).toContain("Dịch vụ");
-  expect(theadMatch![1]).toContain("Phạm vi &amp; Quyền lợi");
-  expect(theadMatch![1]).toContain("Giá tham khảo");
-  expect(theadMatch![1]).toContain("Đặt chuyến");
-
-  const tbodyMatch = tableHtml.match(/<tbody[^>]*>([\s\S]*?)<\/tbody>/i);
-  expect(tbodyMatch).not.toBeNull();
-  const tbodyRows = tbodyMatch![1].match(/<tr\b[^>]*>[\s\S]*?<\/tr>/gi) ?? [];
-  expect(tbodyRows).toHaveLength(5);
+  const cards = pricingHtml.match(/<li\b[^>]*class="pricing-card"[^>]*>[\s\S]*?<\/li>/gi) ?? [];
+  expect(cards).toHaveLength(6);
 
   expect(PRICING_TIERS.map((tier) => tier.name)).toEqual([
+    "Bạn uống tôi lái",
     "Đăng kiểm hộ",
-    "Lái hộ nội thành",
-    "Lái hộ sau tiệc",
-    "Lái hộ đi tỉnh",
-    "Giao nhận xe hộ"
+    "Thuê tài xế theo giờ",
+    "Thuê tài xế theo ngày",
+    "Thuê tài xế đường dài",
+    "Thuê tài xế tháng"
   ]);
-  expect(PRICING_TIERS.map((tier) => tier.priceAmount)).toEqual([
-    "800.000đ",
-    "199.000đ",
-    "299.000đ",
-    "799.000đ",
-    "249.000đ"
+  expect(PRICING_TIERS.map((tier) => tier.priceLabel)).toEqual([
+    "Từ 500.000đ / 3 giờ",
+    "Từ 800.000đ / lượt",
+    "Từ 500.000đ / 3 giờ",
+    "Từ 760.000đ / ngày",
+    "Từ 760.000đ / ngày",
+    "Báo giá theo gói tháng"
   ]);
 
-  expect(tbodyMatch![1]).toContain('data-featured="true"');
-  expect(tbodyMatch![1]).toContain("Phổ biến nhất");
+  expect(pricingHtml).toContain('data-featured="true"');
   expect(pricingHtml).toContain(PRICING_DISCLAIMER);
 
-  const pricingCtaMatches = tbodyMatch![1].match(/<a[^>]+href="#booking"[^>]+pricing-cta[^>]*>/gi) ?? [];
-  expect(pricingCtaMatches).toHaveLength(5);
+  const pricingCtaMatches = pricingHtml.match(/<a[^>]+href="#booking"[^>]+pricing-card-cta[^>]*>/gi) ?? [];
+  expect(pricingCtaMatches).toHaveLength(6);
 
   PRICING_TIERS.forEach((tier, index) => {
-    const rowHtml = tbodyRows[index];
-    expect(rowHtml).toContain('<th scope="row"');
-    expect(rowHtml).toContain(tier.name);
-    expect(rowHtml).toContain(tier.scopeNote.replace(/&/g, "&amp;"));
-    expect(rowHtml).toContain(tier.pricePrefix);
-    expect(rowHtml).toContain(tier.priceAmount);
-    expect(rowHtml).toContain(tier.priceUnit);
-    expect(rowHtml).toContain(tier.ctaLabel);
-    expect(rowHtml).toContain(tier.mobileCtaLabel);
-    expect(rowHtml).toContain(`aria-label="${tier.ctaLabel} — ${tier.name}"`);
+    const cardHtml = cards[index];
+    expect(cardHtml).toContain(tier.name);
+    expect(cardHtml).toContain(tier.description.replace(/&/g, "&amp;"));
+    expect(cardHtml).toContain(tier.priceLabel);
+    expect(cardHtml).toContain(tier.ctaLabel);
+    expect(cardHtml).toContain(`aria-label="${tier.ctaLabel} — ${tier.name}"`);
   });
 
   const primaryMenuMatch = html.match(/<nav[^>]+id="primary-menu"[^>]*>([\s\S]*?)<\/nav>/i);
@@ -197,7 +178,16 @@ describe("landing-page SEO configuration and JSON-LD", () => {
       { "@type": "City", name: "Thành phố Hồ Chí Minh" }
     ]);
     expect(organization?.contactPoint).toHaveLength(2);
-    expect(organization?.hasOfferCatalog?.itemListElement).toHaveLength(5);
+    expect(
+      organization?.hasOfferCatalog?.itemListElement.map(({ itemOffered }) => [itemOffered.name, itemOffered.description])
+    ).toEqual([
+      ["Bạn uống tôi lái", "Đã uống rượu bia"],
+      ["Đăng kiểm hộ", "Nhận xe tận nơi, đưa đi đăng kiểm và giao lại xe"],
+      ["Thuê tài xế theo giờ", "Cần tài xế vài giờ đi họp, đi sự kiện, đưa đón khách hay chạy việc trong phố"],
+      ["Thuê tài xế theo ngày", "Đi công tác, du lịch, sự kiện cả ngày"],
+      ["Thuê tài xế đường dài", "Về quê, đi công tác tỉnh xa, du lịch nhiều ngày"],
+      ["Thuê tài xế tháng", "Cần một tài xế cố định đưa đón hằng ngày cho gia đình, sếp hoặc doanh nghiệp"]
+    ]);
     for (const offer of organization?.hasOfferCatalog?.itemListElement ?? []) {
       expect(offer.itemOffered.provider).toEqual({ "@id": "https://www.xeho247.com/#organization" });
       expect(offer.itemOffered.areaServed).toEqual({
@@ -224,8 +214,9 @@ describe("landing-page SEO configuration and JSON-LD", () => {
 
     const serializedGraph = JSON.stringify(jsonLd);
     for (const tier of PRICING_TIERS) {
-      expect(serializedGraph).not.toContain(tier.priceAmount);
+      expect(serializedGraph).not.toContain(tier.priceLabel);
     }
+    expect(serializedGraph).not.toMatch(/\d{1,3}(?:\.\d{3})+\s*(?:đ|₫|VND)/i);
     expect(serializedGraph).not.toContain("priceSpecification");
   });
 
@@ -274,16 +265,18 @@ describe("landing-page SEO configuration and JSON-LD", () => {
     expect(pngLogoMatches).toHaveLength(2);
     for (const imgTag of pngLogoMatches) {
       expect(imgTag).toContain('width="164"');
-      expect(imgTag).toContain('height="84"');
+      expect(imgTag).toContain('height="72"');
       expect(imgTag).toContain('alt="Logo Xế Hộ 24/7 TP. Hồ Chí Minh"');
     }
 
     expect(html).toContain('name="serviceType"');
     expect(html).toContain("Chọn loại dịch vụ...");
-    expect(html).toContain("Lái hộ sau tiệc");
-    expect(html).toContain("Lái hộ nội thành");
-    expect(html).toContain("Lái hộ đi tỉnh");
-    expect(html).toContain("Giao nhận xe hộ");
+    expect(html).toContain("Bạn uống tôi lái");
+    expect(html).toContain("Đăng kiểm hộ");
+    expect(html).toContain("Thuê tài xế theo giờ");
+    expect(html).toContain("Thuê tài xế theo ngày");
+    expect(html).toContain("Thuê tài xế đường dài");
+    expect(html).toContain("Thuê tài xế tháng");
 
     expect(html).not.toContain('name="vehicleType"');
     expect(html).not.toContain('name="serviceTime"');
@@ -350,7 +343,7 @@ describe.skipIf(!hasDistBuild)("landing-page built dist/ SEO artifacts", () => {
     const jsonLdMatch = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
     expect(jsonLdMatch).not.toBeNull();
     for (const tier of PRICING_TIERS) {
-      expect(jsonLdMatch![1]).not.toContain(tier.priceAmount);
+      expect(jsonLdMatch![1]).not.toContain(tier.priceLabel);
     }
     const parsed = JSON.parse(jsonLdMatch![1]);
     expect(parsed["@graph"]).toHaveLength(3);
