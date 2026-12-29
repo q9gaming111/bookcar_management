@@ -2,16 +2,16 @@
 @source "../../../packages/ui/src";
 @source "../../../packages/shared/src";
 
+@theme {
+  --font-sans:
+    "Google Sans Flex", "Google Sans", -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Roboto, sans-serif;
+}
+
 @layer base {
   html,
   body {
-    font-family:
-      Inter,
-      -apple-system,
-      BlinkMacSystemFont,
-      "Segoe UI",
-      Roboto,
-      sans-serif;
+    font-family: var(--font-sans);
   }
 }
 

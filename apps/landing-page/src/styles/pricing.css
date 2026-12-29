@@ -27,8 +27,8 @@
 }
 
 .pricing-card[data-featured="true"] {
-  border-color: var(--orange);
-  box-shadow: 0 0 0 1px #ff8a3933, 0 18px 36px -22px #ff8a3955;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent-border-subtle), 0 18px 36px -22px var(--accent-glow);
 }
 
 .pricing-card-icon {
@@ -38,9 +38,9 @@
   height: 3rem;
   flex: none;
   border-radius: .85rem;
-  background: #ff8a391a;
-  color: var(--orange);
-  border: 1px solid #ff8a392e;
+  background: var(--accent-tint-soft);
+  color: var(--accent);
+  border: 1px solid var(--accent-border-subtle);
 }
 
 .pricing-card-body {
@@ -79,8 +79,8 @@
   align-items: center;
   padding: .42rem .8rem;
   border-radius: .55rem;
-  background: #ff8a3922;
-  color: #ffb074;
+  background: var(--accent-tint);
+  color: var(--accent-price-text);
   font-size: .92rem;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
@@ -93,7 +93,7 @@
   gap: .4rem;
   min-height: 2.75rem;
   margin-bottom: -.6rem;
-  color: var(--orange);
+  color: var(--accent);
   font-size: .95rem;
   font-weight: 750;
   line-height: 1.2;
@@ -108,7 +108,7 @@
 }
 
 .pricing-card-cta:hover {
-  color: var(--orange-hover);
+  color: var(--accent-hover);
 }
 
 .pricing-card-cta:hover svg {
@@ -146,9 +146,9 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .pricing-card:hover {
-    border-color: var(--orange);
+    border-color: var(--accent);
     transform: translateY(-2px);
-    box-shadow: 0 20px 40px -22px #ff8a3955;
+    box-shadow: 0 20px 40px -22px var(--accent-glow);
   }
 
   [data-revealed].pricing-grid > .pricing-card {

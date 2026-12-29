@@ -5,6 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#11100f" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@400..900&display=swap" />
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
     <link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png" />
     <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
@@ -17,8 +20,8 @@
         --card: #231e1a;
         --text: #fff4eb;
         --muted: #cbbfb5;
-        --orange: #ff8a39;
-        --orange-hover: #ffac71;
+        --accent: #ffce3a;
+        --accent-hover: #ffe07a;
         --border: #514035;
       }
       * { box-sizing: border-box; }
@@ -28,9 +31,9 @@
         display: grid;
         place-items: center;
         padding: 1.5rem;
-        background: radial-gradient(ellipse at 50% 0%, #382419, transparent 60%), var(--ink);
+        background: radial-gradient(ellipse at 50% 0%, #382e14, transparent 60%), var(--ink);
         color: var(--text);
-        font-family: "Inter", "Segoe UI", system-ui, sans-serif;
+        font-family: "Google Sans Flex", "Google Sans", "Segoe UI", system-ui, sans-serif;
       }
       main {
         width: min(100%, 34rem);
@@ -54,7 +57,7 @@
       }
       .code {
         margin: 0;
-        color: var(--orange);
+        color: var(--accent);
         font-size: 0.9rem;
         font-weight: 800;
         letter-spacing: 0.1em;
@@ -88,15 +91,15 @@
         text-decoration: none;
       }
       .primary {
-        background: var(--orange);
+        background: var(--accent);
         color: var(--ink);
       }
-      .primary:hover { background: var(--orange-hover); }
+      .primary:hover { background: var(--accent-hover); }
       .outline {
         border: 1px solid var(--border);
         color: var(--text);
       }
-      .outline:hover { border-color: var(--orange); }
+      .outline:hover { border-color: var(--accent); }
     </style>
   </head>
   <body>

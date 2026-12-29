@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DISTANCE_PRICING_RULES,
-  ESTIMATE_DISCLAIMER,
-  ONE_WAY_ESTIMATE_NOTE
+  ESTIMATE_DISCLAIMER
 } from "../config/distance-pricing";
 import { PRICING_TIERS } from "../data/pricing";
 import {
@@ -12,14 +11,19 @@ import {
   getDistancePricingRule
 } from "../services/priceEstimator";
 
+const QUOTE_ONLY_SERVICES: readonly string[] = [
+  "Thuê tài xế tháng",
+  "Thuê tài xế đường dài"
+];
+
 describe("Distance pricing config sync with pricing.ts (AC-05, AC-06)", () => {
-  it("stays synchronized with fixed-price tiers in PRICING_TIERS and omits monthly quote-only tier", () => {
+  it("stays synchronized with fixed-price tiers in PRICING_TIERS and omits the 2 quote-only tiers", () => {
     expect(PRICING_TIERS).toHaveLength(6);
-    expect(Object.keys(DISTANCE_PRICING_RULES)).toHaveLength(5);
+    expect(Object.keys(DISTANCE_PRICING_RULES)).toHaveLength(4);
 
     for (const tier of PRICING_TIERS) {
       const rule = getDistancePricingRule(tier.bookingServiceType);
-      if (tier.bookingServiceType === "Thuê tài xế tháng") {
+      if (QUOTE_ONLY_SERVICES.includes(tier.bookingServiceType)) {
         expect(rule).toBeNull();
       } else {
         expect(rule).not.toBeNull();
@@ -33,21 +37,19 @@ describe("calculatePriceEstimate — fixed-price services & boundary cases (AC-0
   const serviceExpectations = [
     {
       serviceType: "Bạn uống tôi lái",
-      basePriceVnd: 500_000,
-      baseKm: 10,
-      extraPerKmVnd: 20_000,
-      sampleOverKm: 12.4, // excess = ceil(2.4) = 3 -> 500k + 60k = 560k
-      sampleOverPrice: 560_000,
-      expectOneWayNote: false
+      basePriceVnd: 200_000,
+      baseKm: 5,
+      extraPerKmVnd: 15_000,
+      sampleOverKm: 7.4, // excess = ceil(2.4) = 3 -> 200k + 45k = 245k
+      sampleOverPrice: 245_000
     },
     {
       serviceType: "Đăng kiểm hộ",
-      basePriceVnd: 800_000,
+      basePriceVnd: 900_000,
       baseKm: 10,
       extraPerKmVnd: 15_000,
-      sampleOverKm: 18.6, // excess = ceil(8.6) = 9 -> 800k + 135k = 935k
-      sampleOverPrice: 935_000,
-      expectOneWayNote: false
+      sampleOverKm: 18.6, // excess = ceil(8.6) = 9 -> 900k + 135k = 1,035k
+      sampleOverPrice: 1_035_000
     },
     {
       serviceType: "Thuê tài xế theo giờ",
@@ -55,26 +57,15 @@ describe("calculatePriceEstimate — fixed-price services & boundary cases (AC-0
       baseKm: 10,
       extraPerKmVnd: 15_000,
       sampleOverKm: 12.4, // excess = ceil(2.4) = 3 -> 500k + 45k = 545k
-      sampleOverPrice: 545_000,
-      expectOneWayNote: false
+      sampleOverPrice: 545_000
     },
     {
       serviceType: "Thuê tài xế theo ngày",
-      basePriceVnd: 760_000,
+      basePriceVnd: 1_000_000,
       baseKm: 50,
       extraPerKmVnd: 15_000,
-      sampleOverKm: 64.2, // excess = ceil(14.2) = 15 -> 760k + 225k = 985k
-      sampleOverPrice: 985_000,
-      expectOneWayNote: false
-    },
-    {
-      serviceType: "Thuê tài xế đường dài",
-      basePriceVnd: 760_000,
-      baseKm: 50,
-      extraPerKmVnd: 15_000,
-      sampleOverKm: 72.3, // excess = ceil(22.3) = 23 -> 760k + 345k = 1,105k
-      sampleOverPrice: 1_105_000,
-      expectOneWayNote: true
+      sampleOverKm: 64.2, // excess = ceil(14.2) = 15 -> 1,000k + 225k = 1,225k
+      sampleOverPrice: 1_225_000
     }
   ] as const;
 
@@ -87,11 +78,7 @@ describe("calculatePriceEstimate — fixed-price services & boundary cases (AC-0
       expect(zeroEst!.formattedKm).toBe("~0.0 km");
       expect(zeroEst!.formattedPrice).toBe(`~${formatVndAmount(spec.basePriceVnd)}`);
       expect(zeroEst!.disclaimer).toBe(ESTIMATE_DISCLAIMER);
-      if (spec.expectOneWayNote) {
-        expect(zeroEst!.note).toBe(ONE_WAY_ESTIMATE_NOTE);
-      } else {
-        expect(zeroEst!.note).toBeUndefined();
-      }
+      expect(zeroEst!.note).toBeUndefined();
 
       const underEst = calculatePriceEstimate(spec.serviceType, spec.baseKm - 3.5);
       expect(underEst!.excessKm).toBe(0);
@@ -121,11 +108,15 @@ describe("calculatePriceEstimate — fixed-price services & boundary cases (AC-0
     expect(est).not.toBeNull();
     expect(Object.is(est!.estimatedKm, 0)).toBe(true);
     expect(Object.is(est!.roundedKm, 0)).toBe(true);
-    expect(est!.estimatedPriceVnd).toBe(500_000);
+    expect(est!.estimatedPriceVnd).toBe(200_000);
   });
 
-  it("returns null for quote-only monthly service, invalid service types, or invalid distances", () => {
-    expect(calculatePriceEstimate("Thuê tài xế tháng", 10)).toBeNull();
+  it("returns null for quote-only services, invalid service types, or invalid distances", () => {
+    for (const service of QUOTE_ONLY_SERVICES) {
+      for (const km of [0, 10, 72.3]) {
+        expect(calculatePriceEstimate(service, km)).toBeNull();
+      }
+    }
 
     const invalidServiceTypes = [
       "",

@@ -20,10 +20,7 @@ import {
   formatBookingCopyText,
   validateBookingSubmission
 } from "../components/BookingSection";
-import {
-  ESTIMATE_DISCLAIMER,
-  ONE_WAY_ESTIMATE_NOTE
-} from "../config/distance-pricing";
+import { ESTIMATE_DISCLAIMER } from "../config/distance-pricing";
 import {
   resolvePlace,
   type GeoPlaceSuggestion,
@@ -385,7 +382,7 @@ describe("BookingSection live estimate, state sync, fallback & Zalo copy (AC-08,
     expect(cityEstimate!.estimatedPriceVnd).toBe(500_000);
     expect(cityEstimate!.note).toBeUndefined();
 
-    // Render estimate panel -> shows ~km, ~price, disclaimer, attribution, and NO one-way note
+    // Render estimate panel -> shows ~km, ~price, disclaimer, attribution, and NO extra note
     const cityPanelHtml = renderToString(
       createElement(BookingEstimatePanel, {
         estimate: cityEstimate!,
@@ -396,7 +393,7 @@ describe("BookingSection live estimate, state sync, fallback & Zalo copy (AC-08,
     expect(cityPanelHtml).toContain(cityEstimate!.formattedPrice);
     expect(cityPanelHtml).toContain(ESTIMATE_DISCLAIMER);
     expect(cityPanelHtml).toContain(GEOAPIFY_ATTR);
-    expect(cityPanelHtml).not.toContain(ONE_WAY_ESTIMATE_NOTE);
+    expect(cityPanelHtml).not.toContain("booking-estimate-note");
 
     // Switch serviceType -> recalculates immediately with 0 geo API calls
     state = bookingSectionReducer(state, {
@@ -405,33 +402,32 @@ describe("BookingSection live estimate, state sync, fallback & Zalo copy (AC-08,
     });
     const afterPartyEstimate = computeBookingEstimate(state);
     expect(afterPartyEstimate).not.toBeNull();
-    expect(afterPartyEstimate!.estimatedPriceVnd).toBe(500_000);
+    expect(afterPartyEstimate!.basePriceVnd).toBe(200_000);
+    expect(afterPartyEstimate!.baseKm).toBe(5);
+    expect(afterPartyEstimate!.extraPerKmVnd).toBe(15_000);
+    expect(afterPartyEstimate!.estimatedPriceVnd).toBe(275_000); // ~9.4 km: excess = ceil(4.4) = 5 -> 200k + 75k
     expect(searchSpy).not.toHaveBeenCalled();
 
-    // Switch to "Thuê tài xế đường dài" with intercity destination -> shows one-way note
+    // Intercity destination -> price follows the new distance for the same service
     state = bookingSectionReducer(state, {
       type: "select_destination_place",
       value: formatSuggestionAddress(VUNG_TAU),
       place: VUNG_TAU,
       attribution: GEOAPIFY_ATTR
     });
-    state = bookingSectionReducer(state, {
+    const intercityEstimate = computeBookingEstimate(state);
+    expect(intercityEstimate!.estimatedPriceVnd).toBeGreaterThan(
+      afterPartyEstimate!.estimatedPriceVnd
+    );
+
+    // Switch to quote-only "Thuê tài xế đường dài" -> estimate disappears, both coords stay resolved
+    const longDistanceState = bookingSectionReducer(state, {
       type: "set_service_type",
       serviceType: "Thuê tài xế đường dài"
     });
-    const longDistanceEstimate = computeBookingEstimate(state);
-    expect(longDistanceEstimate).not.toBeNull();
-    expect(longDistanceEstimate!.note).toBe(ONE_WAY_ESTIMATE_NOTE);
-    expect(longDistanceEstimate!.estimatedPriceVnd).toBeGreaterThan(760_000);
-
-    const longDistancePanelHtml = renderToString(
-      createElement(BookingEstimatePanel, {
-        estimate: longDistanceEstimate!,
-        attribution: state.geoAttribution
-      })
-    );
-    expect(longDistancePanelHtml).toContain(ONE_WAY_ESTIMATE_NOTE);
-    expect(longDistancePanelHtml).toContain(ESTIMATE_DISCLAIMER);
+    expect(longDistanceState.pickupPlace).toEqual(BEN_THANH);
+    expect(longDistanceState.destinationPlace).toEqual(VUNG_TAU);
+    expect(computeBookingEstimate(longDistanceState)).toBeNull();
 
     // Manual edit of pickup text clears pickupPlace and hides stale estimate immediately
     const afterPickupEdit = bookingSectionReducer(state, {
@@ -577,9 +573,9 @@ describe("BookingSection live estimate, state sync, fallback & Zalo copy (AC-08,
 });
 
 describe("BookingSection SSR & hydration determinism (AC-07, AC-09, AC-11)", () => {
-  it("shows no estimate for the monthly service even with both coordinates resolved, and keeps the Zalo copy free of km/price lines", () => {
+  it.each(["Thuê tài xế tháng", "Thuê tài xế đường dài"])('shows no estimate for quote-only "%s" even with both coordinates resolved, and keeps the Zalo copy free of km/price lines', (serviceType) => {
     const estimate = computeBookingEstimate({
-      serviceType: "Thuê tài xế tháng",
+      serviceType,
       pickupPlace: BEN_THANH,
       destinationPlace: TAN_SON_NHAT
     });
@@ -588,7 +584,7 @@ describe("BookingSection SSR & hydration determinism (AC-07, AC-09, AC-11)", () 
     const copy = formatBookingCopyText(
       buildBookingDetails(
         {
-          serviceType: "Thuê tài xế tháng",
+          serviceType,
           pickup: "Chợ Bến Thành, Quận 1",
           destination: "Sân bay Tân Sơn Nhất, Tân Bình",
           name: "Nguyễn Văn A",
@@ -598,7 +594,7 @@ describe("BookingSection SSR & hydration determinism (AC-07, AC-09, AC-11)", () 
         estimate
       )
     );
-    expect(copy).toContain("Loại dịch vụ: Thuê tài xế tháng");
+    expect(copy).toContain(`Loại dịch vụ: ${serviceType}`);
     expect(copy).not.toContain("Quãng đường ước tính");
     expect(copy).not.toContain("Giá tham khảo");
   });

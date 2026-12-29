@@ -20,7 +20,7 @@
 }
 
 .contact-intro {
-  background: radial-gradient(ellipse at 0% 0%, #ff8a3926, transparent 68%);
+  background: radial-gradient(ellipse at 0% 0%, var(--accent-tint-medium), transparent 68%);
 }
 
 .contact-intro h2 {
@@ -32,7 +32,7 @@
 
 .contact-intro h2 span {
   display: block;
-  color: var(--orange);
+  color: var(--accent);
 }
 
 .contact-description {
@@ -56,7 +56,7 @@
 
 .contact-facts svg {
   flex: none;
-  color: var(--orange);
+  color: var(--accent);
 }
 
 .contact-panel {
@@ -121,7 +121,7 @@
 
 .contact-zalo-icon {
   --zalo-ink: var(--ink);
-  color: var(--orange);
+  color: var(--accent);
 }
 
 .contact-socials {
@@ -145,7 +145,7 @@
 }
 
 .contact-socials a:hover {
-  color: var(--orange);
+  color: var(--accent);
 }
 
 @media (max-width: 58rem) {
