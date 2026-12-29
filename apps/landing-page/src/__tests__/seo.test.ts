@@ -72,6 +72,9 @@ function assertSectionOrderAndPricing(html: string) {
   expect(pricingHeadings).toEqual([2, 3, 3, 3, 3, 3, 3]);
   expect(pricingHtml).toContain('id="pricing-title"');
   expect(pricingHtml).toContain("Bảng giá tham khảo");
+  for (const staleCopy of ["760.000đ", "800.000đ", "Bảng giá mẫu", "Mức giá mẫu"]) {
+    expect(html).not.toContain(staleCopy);
+  }
   expect(pricingHtml).toContain('<ul class="pricing-grid"');
   expect(pricingHtml).not.toContain('class="pricing-table-wrap"');
 
@@ -87,11 +90,11 @@ function assertSectionOrderAndPricing(html: string) {
     "Thuê tài xế tháng"
   ]);
   expect(PRICING_TIERS.map((tier) => tier.priceLabel)).toEqual([
+    "Từ 200.000đ / 5 km đầu",
+    "Từ 900.000đ / lượt",
     "Từ 500.000đ / 3 giờ",
-    "Từ 800.000đ / lượt",
-    "Từ 500.000đ / 3 giờ",
-    "Từ 760.000đ / ngày",
-    "Từ 760.000đ / ngày",
+    "Từ 1.000.000đ / ngày",
+    "Liên hệ báo giá",
     "Báo giá theo gói tháng"
   ]);
 

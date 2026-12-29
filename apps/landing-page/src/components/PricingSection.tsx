@@ -37,7 +37,7 @@ export function PricingSection({ onSelectService }: PricingSectionProps) {
           </p>
           <h2 id="pricing-title">Bảng giá dịch vụ lái xe hộ</h2>
           <p className="section-subtitle">
-            Mức giá mẫu minh bạch theo từng nhu cầu di chuyển — báo giá rõ ràng trước chuyến đi, không phát sinh phụ phí ẩn.
+            Mức giá minh bạch theo từng nhu cầu di chuyển — báo giá rõ ràng trước chuyến đi, không phát sinh phụ phí ẩn.
           </p>
         </div>
 

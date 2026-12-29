@@ -26,7 +26,7 @@ export interface PricingTier {
 }
 
 export const PRICING_DISCLAIMER =
-  "Bảng giá mẫu tham khảo — chi phí thực tế được báo chính xác trước chuyến dựa trên quãng đường, khung giờ (sau 22:00 / lễ Tết) và điểm đón. Cam kết không phát sinh phụ phí ẩn.";
+  "Bảng giá tham khảo — chi phí thực tế được báo chính xác trước chuyến dựa trên quãng đường, khung giờ (sau 22:00 / lễ Tết) và điểm đón. Cam kết không phát sinh phụ phí ẩn.";
 
 export const PRICING_TIERS: readonly PricingTier[] = [
   {
@@ -34,7 +34,7 @@ export const PRICING_TIERS: readonly PricingTier[] = [
     name: "Bạn uống tôi lái",
     description: "Đã uống rượu bia",
     icon: "wine",
-    priceLabel: "Từ 500.000đ / 3 giờ",
+    priceLabel: "Từ 200.000đ / 5 km đầu",
     ctaLabel: "Đặt ngay",
     bookingServiceType: "Bạn uống tôi lái",
   },
@@ -43,7 +43,7 @@ export const PRICING_TIERS: readonly PricingTier[] = [
     name: "Đăng kiểm hộ",
     description: "Nhận xe tận nơi, đưa đi đăng kiểm và giao lại xe",
     icon: "inspection",
-    priceLabel: "Từ 800.000đ / lượt",
+    priceLabel: "Từ 900.000đ / lượt",
     ctaLabel: "Đặt ngay",
     featured: true,
     bookingServiceType: "Đăng kiểm hộ",
@@ -62,7 +62,7 @@ export const PRICING_TIERS: readonly PricingTier[] = [
     name: "Thuê tài xế theo ngày",
     description: "Đi công tác, du lịch, sự kiện cả ngày",
     icon: "calendar",
-    priceLabel: "Từ 760.000đ / ngày",
+    priceLabel: "Từ 1.000.000đ / ngày",
     ctaLabel: "Đặt ngay",
     bookingServiceType: "Thuê tài xế theo ngày",
   },
@@ -71,7 +71,7 @@ export const PRICING_TIERS: readonly PricingTier[] = [
     name: "Thuê tài xế đường dài",
     description: "Về quê, đi công tác tỉnh xa, du lịch nhiều ngày",
     icon: "route",
-    priceLabel: "Từ 760.000đ / ngày",
+    priceLabel: "Liên hệ báo giá",
     ctaLabel: "Đặt ngay",
     bookingServiceType: "Thuê tài xế đường dài",
   },
