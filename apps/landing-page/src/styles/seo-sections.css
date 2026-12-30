@@ -26,11 +26,12 @@
   border: 1px solid var(--border);
   border-radius: .95rem;
   background: var(--card);
+  box-shadow: 0 6px 18px -14px #1412101a;
   transition: border-color 180ms;
 }
 
 .faq-item[open] {
-  border-color: var(--outline);
+  border-color: var(--accent-border-strong);
 }
 
 .faq-question {

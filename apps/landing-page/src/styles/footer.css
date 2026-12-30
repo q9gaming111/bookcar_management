@@ -2,7 +2,7 @@
   padding-block: clamp(2rem, 5vw, 3.5rem);
   border-top: 1px solid var(--border);
   color: var(--muted);
-  background: radial-gradient(ellipse at top right, var(--orange-tint), transparent 60%), var(--ink);
+  background: radial-gradient(ellipse at top right, var(--orange-tint), transparent 60%), var(--bg);
   line-height: 1.55;
   overflow-wrap: anywhere;
 }
@@ -66,11 +66,12 @@
   border-radius: .65rem;
   color: var(--text);
   background: var(--zalo-ink);
+  transition: border-color 160ms, color 160ms, background-color 160ms;
 }
 
 .site-footer-socials a:hover {
-  --zalo-ink: var(--surface);
-  border-color: var(--orange);
+  --zalo-ink: var(--orange-tint);
+  border-color: var(--accent-border-strong);
   color: var(--orange);
 }
 

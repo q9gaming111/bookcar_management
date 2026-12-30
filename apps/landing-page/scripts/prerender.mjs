@@ -30,16 +30,16 @@ function buildWebManifest() {
   return (
     JSON.stringify(
       {
-        name: "Xeho247 - Dịch vụ lái xe hộ 24/7",
-        short_name: "Xeho247",
+        name: "Xế Hộ 247 TPHCM - Dịch vụ lái xe hộ 24/7",
+        short_name: "Xế Hộ 247 TPHCM",
         description:
           "Đặt tài xế lái xe hộ 24/7 tại TP. Hồ Chí Minh. Điều phối nhanh trong nội thành, kiểm tra bàn giao xe 4 góc.",
         lang: "vi",
         start_url: "/",
         scope: "/",
         display: "browser",
-        background_color: "#11100f",
-        theme_color: "#11100f",
+        background_color: "#ffffff",
+        theme_color: "#ffffff",
         icons: [
           {
             src: "/favicon-192x192.png",
