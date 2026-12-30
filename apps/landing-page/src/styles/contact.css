@@ -11,7 +11,7 @@
   border: 1px solid var(--border);
   border-radius: 1.2rem;
   background: var(--card);
-  box-shadow: 0 24px 48px -28px #000c;
+  box-shadow: 0 20px 44px -26px #14121024;
 }
 
 .contact-intro,
@@ -32,7 +32,7 @@
 
 .contact-intro h2 span {
   display: block;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .contact-description {
@@ -56,7 +56,7 @@
 
 .contact-facts svg {
   flex: none;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 .contact-panel {
@@ -64,7 +64,7 @@
   flex-direction: column;
   justify-content: center;
   border-inline-start: 1px solid var(--border);
-  background: var(--ink);
+  background: var(--bg);
 }
 
 .contact-lines li {
@@ -120,8 +120,13 @@
 }
 
 .contact-zalo-icon {
-  --zalo-ink: var(--ink);
-  color: var(--accent);
+  --zalo-ink: var(--bg);
+  color: var(--accent-text);
+}
+
+.contact-line-actions .button-outline:hover .contact-zalo-icon {
+  --zalo-ink: var(--accent-tint);
+  color: var(--accent-text-hover);
 }
 
 .contact-socials {
@@ -145,7 +150,7 @@
 }
 
 .contact-socials a:hover {
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 @media (max-width: 58rem) {

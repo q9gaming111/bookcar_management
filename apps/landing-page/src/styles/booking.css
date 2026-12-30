@@ -1,5 +1,5 @@
 .booking {
-  background: radial-gradient(ellipse at 50% 0%, var(--booking-glow), transparent 60%), var(--ink);
+  background: radial-gradient(ellipse at 50% 0%, var(--booking-glow), transparent 60%), var(--bg);
 }
 
 .booking-card {
@@ -9,7 +9,7 @@
   border: 1px solid var(--border);
   border-radius: 1.2rem;
   background: var(--card);
-  box-shadow: 0 24px 48px -28px #000c;
+  box-shadow: 0 20px 44px -26px #14121024;
 }
 
 .booking-card-header {
@@ -41,7 +41,7 @@
   height: 2.65rem;
   place-items: center;
   border-radius: .7rem;
-  color: var(--accent);
+  color: var(--accent-text);
   background: var(--accent-tint);
 }
 
@@ -100,7 +100,7 @@
   inset-block-start: 50%;
   inset-inline-start: .8rem;
   transform: translateY(-50%);
-  color: var(--accent);
+  color: var(--accent-text);
   pointer-events: none;
 }
 
@@ -115,7 +115,7 @@
   border: 1px solid var(--outline);
   border-radius: .65rem;
   color: var(--text);
-  background: var(--ink);
+  background: var(--bg);
   font-size: 1rem;
 }
 
@@ -131,7 +131,7 @@
 
 .booking-form select option {
   color: var(--text);
-  background: var(--ink);
+  background: var(--bg);
 }
 
 .booking-input > .booking-select-chevron {
@@ -150,12 +150,12 @@
 }
 
 .booking-form :is(input, select)[aria-invalid="true"] {
-  border-color: #ffb2a4;
+  border-color: var(--error);
 }
 
 .booking-error {
   margin-top: .35rem;
-  color: #ffb2a4;
+  color: var(--error);
   font-size: .875rem;
   line-height: 1.45;
 }
@@ -234,11 +234,16 @@
 }
 
 .booking-zalo-icon {
-  --zalo-ink: var(--surface);
+  --zalo-ink: var(--bg);
   flex: none;
   width: 1.35rem;
   height: 1.35rem;
-  color: var(--accent);
+  color: var(--accent-text);
+}
+
+.booking-actions .button-outline:hover .booking-zalo-icon {
+  --zalo-ink: var(--accent-tint);
+  color: var(--accent-text-hover);
 }
 
 .booking-autocomplete {
@@ -253,7 +258,7 @@
   border: 1px solid var(--outline);
   border-radius: .75rem;
   background: var(--surface);
-  box-shadow: 0 18px 36px -14px #000d;
+  box-shadow: 0 16px 32px -14px #14121029;
   overflow: hidden;
 }
 
@@ -297,7 +302,7 @@
   margin: 0;
   padding: .42rem .75rem;
   border-top: 1px solid var(--border);
-  background: var(--ink);
+  background: var(--bg);
   color: var(--muted);
   font-size: .74rem;
   line-height: 1.35;
@@ -309,7 +314,7 @@
   padding: 1rem 1.1rem;
   border: 1px solid var(--accent-border);
   border-radius: .85rem;
-  background: linear-gradient(180deg, #271f1a 0%, #1a1715 100%);
+  background: linear-gradient(180deg, var(--accent-tint-subtle) 0%, var(--accent-tint-soft) 100%);
 }
 
 .booking-estimate-header {
@@ -330,7 +335,7 @@
   padding: .18rem .58rem;
   border: 1px solid var(--accent-border-strong);
   border-radius: 999px;
-  color: var(--accent-hover);
+  color: var(--accent-price-text);
   background: var(--accent-tint);
   font-size: .78rem;
   font-weight: 650;
@@ -348,7 +353,7 @@
   padding: .65rem .8rem;
   border: 1px solid var(--border);
   border-radius: .65rem;
-  background: var(--ink);
+  background: var(--bg);
 }
 
 .booking-estimate-label {
@@ -364,7 +369,7 @@
 }
 
 .booking-estimate-price {
-  color: var(--accent);
+  color: var(--accent-price-text);
 }
 
 .booking-estimate-disclaimer {

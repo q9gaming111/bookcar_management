@@ -262,13 +262,13 @@ describe("landing-page SEO configuration and JSON-LD", () => {
     expect(spotlightBookingIndex).toBeGreaterThan(spotlightHotlineIndex);
     expect(primaryMenuIndex).toBeGreaterThan(spotlightBookingIndex);
 
-    const webpLogoMatches = html.match(/<source[^>]+srcSet="\/images\/logo-horizontal\.webp"[^>]+type="image\/webp"/gi) ?? [];
-    const pngLogoMatches = html.match(/<img[^>]+src="\/images\/logo-horizontal\.png"[^>]*>/gi) ?? [];
+    const webpLogoMatches = html.match(/<source[^>]+srcSet="\/images\/logo-horizontal-light\.webp"[^>]+type="image\/webp"/gi) ?? [];
+    const pngLogoMatches = html.match(/<img[^>]+src="\/images\/logo-horizontal-light\.png"[^>]*>/gi) ?? [];
     expect(webpLogoMatches).toHaveLength(2);
     expect(pngLogoMatches).toHaveLength(2);
     for (const imgTag of pngLogoMatches) {
       expect(imgTag).toContain('width="164"');
-      expect(imgTag).toContain('height="72"');
+      expect(imgTag).toContain('height="73"');
       expect(imgTag).toContain('alt="Logo Xế Hộ 24/7 TP. Hồ Chí Minh"');
     }
 
@@ -305,8 +305,11 @@ describe("landing-page SEO configuration and JSON-LD", () => {
     expect(notFoundHtml).toContain("tại TP. Hồ Chí Minh");
     expect(notFoundHtml).not.toContain("tỉnh lân cận");
 
-    expect(notFoundHtml).toContain('srcset="/images/logo-horizontal.webp"');
-    expect(notFoundHtml).toContain('src="/images/logo-horizontal.png"');
+    expect(notFoundHtml).toContain('name="theme-color" content="#ffffff"');
+    expect(notFoundHtml).toContain("color-scheme: light;");
+    expect(notFoundHtml).toContain('srcset="/images/logo-horizontal-light.webp"');
+    expect(notFoundHtml).toContain('src="/images/logo-horizontal-light.png"');
+    expect(notFoundHtml).toContain('width="240" height="107"');
     expect(notFoundHtml).toContain('alt="Logo Xế Hộ 24/7 TP. Hồ Chí Minh"');
 
     const brandMarkMatch = notFoundHtml.match(/<a[^>]+class="brand-mark"[^>]*>([\s\S]*?)<\/a>/i);
@@ -370,7 +373,7 @@ describe.skipIf(!hasDistBuild)("landing-page built dist/ SEO artifacts", () => {
     expect(sitemap).toContain("<loc>https://www.xeho247.com/</loc>");
 
     const manifest = JSON.parse(fs.readFileSync(path.join(distDir, "site.webmanifest"), "utf8"));
-    expect(manifest.short_name).toBe("Xeho247");
+    expect(manifest.short_name).toBe("Xế Hộ 247 TPHCM");
     expect(manifest.description).toContain("TP. Hồ Chí Minh");
     expect(manifest.description).not.toContain("tỉnh lân cận");
     expect(manifest.icons).toEqual([
@@ -396,8 +399,8 @@ describe.skipIf(!hasDistBuild)("landing-page built dist/ SEO artifacts", () => {
     expect(notFoundHtml).toContain('name="robots" content="noindex, nofollow"');
     expect(notFoundHtml).toContain('href="/favicon-32x32.png"');
     expect(notFoundHtml).toContain('href="/apple-touch-icon.png"');
-    expect(notFoundHtml).toContain('srcset="/images/logo-horizontal.webp"');
-    expect(notFoundHtml).toContain('src="/images/logo-horizontal.png"');
+    expect(notFoundHtml).toContain('srcset="/images/logo-horizontal-light.webp"');
+    expect(notFoundHtml).toContain('src="/images/logo-horizontal-light.png"');
 
     const distImagesDir = path.join(distDir, "images");
     expect(fs.existsSync(path.join(distImagesDir, "og-xeho247.jpg"))).toBe(true);
@@ -412,6 +415,8 @@ describe.skipIf(!hasDistBuild)("landing-page built dist/ SEO artifacts", () => {
       "images/logo.jpg",
       "images/logo-horizontal.webp",
       "images/logo-horizontal.png",
+      "images/logo-horizontal-light.webp",
+      "images/logo-horizontal-light.png",
       "images/og-xeho247.jpg",
       "404.html"
     ];

@@ -10,8 +10,10 @@ const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const appDir = path.resolve(scriptDir, "..");
 const publicDir = path.join(appDir, "public");
 const imagesDir = path.join(publicDir, "images");
-// Framed horizontal logo (transparent outside the rounded frame): header, footer, 404 page and OG image
+// Framed horizontal logo (transparent outside the rounded frame): legacy dark asset & OG image
 const horizontalLogoSourcePath = path.join(scriptDir, "assets", "logo-horizontal-source.png");
+// Framed horizontal light-background logo: header, footer & 404 page
+const horizontalLightLogoSourcePath = path.join(scriptDir, "assets", "logo-horizontal-light-source.png");
 // Square stacked logo (1024x1024, opaque) in the logo_v5 colors: structured data
 const squareLogoSourcePath = path.join(scriptDir, "assets", "logo-square-source.png");
 // Square stacked logo (1024x1024, opaque): app icons
@@ -72,6 +74,27 @@ async function optimizePhoto({
 
   console.log(
     `[image] ${baseName}: webp=${(webpInfo.size / 1024).toFixed(1)}KB (${webpInfo.width}x${webpInfo.height}), jpg=${(jpgInfo.size / 1024).toFixed(1)}KB`
+  );
+}
+
+async function generateLightHorizontalLogo() {
+  // Header, footer & 404 light-theme logo: at least 2.5x the largest displayed width
+  const displayLightLogo = sharp(await fs.readFile(horizontalLightLogoSourcePath))
+    .resize({ width: 600, kernel: sharp.kernel.lanczos3 })
+    .sharpen({ sigma: 0.6, m1: 0.8, m2: 1.5 });
+
+  const webpInfo = await displayLightLogo
+    .clone()
+    .webp({ quality: 86, alphaQuality: 70, effort: 6 })
+    .toFile(path.join(imagesDir, "logo-horizontal-light.webp"));
+
+  const pngInfo = await displayLightLogo
+    .clone()
+    .png({ compressionLevel: 9, palette: true, quality: 95 })
+    .toFile(path.join(imagesDir, "logo-horizontal-light.png"));
+
+  console.log(
+    `[image] generated logo-horizontal-light.webp (${(webpInfo.size / 1024).toFixed(1)}KB, ${webpInfo.width}x${webpInfo.height}) and logo-horizontal-light.png (${(pngInfo.size / 1024).toFixed(1)}KB, ${pngInfo.width}x${pngInfo.height})`
   );
 }
 
@@ -209,9 +232,14 @@ async function generateOgImage() {
 }
 
 async function main() {
+  if (process.argv.includes("--light-logo-only")) {
+    await generateLightHorizontalLogo();
+    return;
+  }
   // Generate OG image first from crisp full-res source before resizing top_banner
   await generateOgImage();
   await generateLogosAndFavicons();
+  await generateLightHorizontalLogo();
   await optimizePhoto({ fileName: "top_banner.jpg", width: 960, height: 960, webpQuality: 74, jpegQuality: 78 });
   await optimizePhoto({ fileName: "service-handover.jpg", width: 960, height: 720, webpQuality: 80, jpegQuality: 78 });
 }
